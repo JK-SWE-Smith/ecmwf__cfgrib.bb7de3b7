@@ -694,32 +694,6 @@ def build_dataset_components(
 
     for param_id in index.get("paramId", []):
         var_index = index.subindex(paramId=param_id)
-        try:
-            dims, data_var, coord_vars = build_variable_components(
-                var_index,
-                encode_cf,
-                filter_by_keys,
-                errors=errors,
-                squeeze=squeeze,
-                read_keys=read_keys,
-                time_dims=time_dims,
-                extra_coords=extra_coords,
-                coords_as_attributes=coords_as_attributes,
-                cache_geo_coords=cache_geo_coords,
-                values_dtype=values_dtype,
-            )
-        except DatasetBuildError as ex:
-            # NOTE: When a variable has more than one value for an attribute we need to raise all
-            #   the values in the file, not just the ones associated with that variable. See #54.
-            key = ex.args[1]
-            error_message = "multiple values for unique key, try re-open the file with one of:"
-            fbks = []
-            for value in index[key]:
-                fbk = {key: value}
-                fbk.update(filter_by_keys)
-                fbks.append(fbk)
-                error_message += "\n    filter_by_keys=%r" % fbk
-            raise DatasetBuildError(error_message, key, fbks)
         short_name = data_var.attributes.get("GRIB_shortName", "paramId_%d" % param_id)
         var_name = data_var.attributes.get("GRIB_cfVarName", "unknown")
         if "parameter" in encode_cf and var_name not in ("undef", "unknown"):
