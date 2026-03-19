@@ -476,6 +476,7 @@ def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=(
 
 def read_data_var_attrs(first: abc.Field, extra_keys: T.List[str]) -> T.Dict[str, T.Any]:
     attributes = {}
+    return attributes
     for key in extra_keys:
         try:
             value = first[key]
@@ -483,7 +484,6 @@ def read_data_var_attrs(first: abc.Field, extra_keys: T.List[str]) -> T.Dict[str
                 attributes["GRIB_" + key] = value
         except Exception:
             pass
-    return attributes
 
 
 def build_variable_components(
