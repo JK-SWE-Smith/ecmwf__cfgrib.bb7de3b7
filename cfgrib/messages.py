@@ -184,7 +184,20 @@ class Message(abc.MutableField):
                     LOG.warning("failed to set key %r to %r", item, value)
 
     def __delitem__(self, item: str) -> None:
-        raise NotImplementedError
+        """Delete a key from the GRIB message."""
+        try:
+            eccodes.codes_delete(self.codes_id, item)
+        except eccodes.GribInternalError as ex:
+            if self.errors == "ignore":
+                pass
+            elif self.errors == "raise":
+                raise KeyError("failed to delete key %r" % item)
+            else:
+                if isinstance(ex, eccodes.ReadOnlyError):
+                    # Very noisy error when trying to delete computed keys
+                    pass
+                else:
+                    LOG.warning("failed to delete key %r", item)
 
     def __iter__(self) -> T.Iterator[str]:
         for key in self.message_grib_keys():
