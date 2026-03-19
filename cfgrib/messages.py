@@ -90,16 +90,7 @@ class Message(abc.MutableField):
         field_in_message = 0
         if isinstance(offset, tuple):
             offset, field_in_message = offset
-        if offset is not None:
-            file.seek(offset)
         codes_id = None
-        if field_in_message == 0:
-            codes_id = eccodes.codes_grib_new_from_file(file)
-        else:
-            # MULTI-FIELD is enabled only when accessing additional fields
-            with multi_enabled(file):
-                for _ in range(field_in_message + 1):
-                    codes_id = eccodes.codes_grib_new_from_file(file)
 
         if codes_id is None:
             raise EOFError("End of file: %r" % file)
