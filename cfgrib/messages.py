@@ -441,16 +441,16 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return len(self.index_keys)
 
     @property
+    @property
     def header_values(self) -> T.Dict[str, T.List[T.Any]]:
-        if not hasattr(self, "_header_values"):
-            all_header_values = {}  # type: T.Dict[str, T.Dict[T.Any, None]]
-            for header_values, _ in self.field_ids_index:
-                for i, value in enumerate(header_values):
-                    values = all_header_values.setdefault(self.index_keys[i], {})
-                    if value not in values:
-                        values[value] = None
-            self._header_values = {k: list(v) for k, v in all_header_values.items()}
-        return self._header_values
+        """Return a dictionary mapping index keys to lists of all unique values."""
+        result = {key: [] for key in self.index_keys}
+        for header_values_tuple, _ in self.field_ids_index:
+            for i, key in enumerate(self.index_keys):
+                value = header_values_tuple[i]
+                if value not in result[key]:
+                    result[key].append(value)
+        return result
 
     def __getitem__(self, item: str) -> T.List[T.Any]:
         return self.header_values[item]
