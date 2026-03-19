@@ -199,55 +199,28 @@ def make_template_message(merged_grib_keys, template_path=None, sample_name=None
     return template_message
 
 
-def canonical_dataarray_to_grib(
-    data_var, file, grib_keys={}, default_grib_keys=DEFAULT_GRIB_KEYS, **kwargs
-):
-    # type: (xr.DataArray, T.IO[bytes], T.Dict[str, T.Any], T.Dict[str, T.Any], T.Any) -> None
+def canonical_dataarray_to_grib(data_var, file, grib_keys={},
+    default_grib_keys=DEFAULT_GRIB_KEYS, **kwargs):
     """
-    Write a ``xr.DataArray`` in *canonical* form to a GRIB file.
+    Write a ``xr.DataArray`` in *canonical`` form to a GRIB file.
     """
-    # validate Dataset keys, DataArray names, and attr keys/values
-    detected_keys, suggested_keys = detect_grib_keys(data_var, default_grib_keys, grib_keys)
-    merged_grib_keys = merge_grib_keys(grib_keys, detected_keys, suggested_keys)
-    merged_grib_keys["missingValue"] = messages.MISSING_VAUE_INDICATOR
-
-    if "gridType" not in merged_grib_keys:
-        raise ValueError("required grib_key 'gridType' not passed nor auto-detected")
-
-    template_message = make_template_message(merged_grib_keys, **kwargs)
-
+    # Expand dims to canonical form
     coords_names, data_var = expand_dims(data_var)
-
-    header_coords_values = [list(data_var.coords[name].values) for name in coords_names]
-
-    for items in itertools.product(*header_coords_values):
-        select = {n: v for n, v in zip(coords_names, items)}
-        field_values = data_var.sel(**select).values.flat[:]
-
-        # Missing values handling
-        invalid_field_values = np.logical_not(np.isfinite(field_values))
-
-        # There's no need to save a message full of missing values
-        if invalid_field_values.all():
-            continue
-
-        missing_value = merged_grib_keys.get("GRIB_missingValue", messages.MISSING_VAUE_INDICATOR)
-        field_values[invalid_field_values] = missing_value
-
-        message = cfmessage.CfMessage.from_message(template_message)
-        for coord_name, coord_value in zip(coords_names, items):
-            if coord_name in ALL_TYPE_OF_LEVELS:
-                coord_name = "level"
-            message[coord_name] = coord_value
-
-        if invalid_field_values.any():
-            message["bitmapPresent"] = 1
-        message["missingValue"] = missing_value
-
-        # OPTIMIZE: convert to list because Message.message_set doesn't support np.ndarray
-        message["values"] = field_values.tolist()
-
-        message.write(file)
+    
+    # Detect grib keys from the data array
+    detected_grib_keys, suggested_grib_keys = detect_grib_keys(data_var, default_grib_keys, grib_keys)
+    
+    # Merge grib keys: user keys, detected keys, and suggested keys (from attrs)
+    merged_grib_keys = merge_grib_keys(grib_keys, detected_grib_keys, suggested_grib_keys)
+    
+    # Create template message
+    template_message = make_template_message(merged_grib_keys)
+    
+    # Set the data values
+    template_message.set_data_values(data_var.values)
+    
+    # Write to file
+    file.write(template_message)
 
 
 def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys={}, **kwargs):
