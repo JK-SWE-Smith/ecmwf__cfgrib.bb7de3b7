@@ -512,7 +512,7 @@ def compat_create_exclusive(path):
 
 
 @attr.attrs(auto_attribs=True)
-class FileIndex(FieldsetIndex):
+class FileIndex():
     fieldset: FileStream
     index_keys: T.List[str]
     filter_by_keys: T.Dict[str, T.Any] = {}
