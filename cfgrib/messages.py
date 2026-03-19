@@ -75,7 +75,7 @@ OffsetType = T.Union[int, T.Tuple[int, int]]
 
 
 @attr.attrs(auto_attribs=True)
-class Message(abc.MutableField):
+class Message():
     """Dictionary-line interface to access Message headers."""
 
     codes_id: int
