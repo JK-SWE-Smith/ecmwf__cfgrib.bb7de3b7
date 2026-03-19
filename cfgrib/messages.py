@@ -467,15 +467,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         query.update(filter_by_keys)
         raw_query = [(self.index_keys.index(k), v) for k, v in query.items()]
         field_ids_index = []
-        for header_values, field_ids_values in self.field_ids_index:
-            for idx, val in raw_query:
-                # Ensure that the values to be tested is a list or tuple
-                if not isinstance(val, (list, tuple)):
-                    val = [val]
-                if header_values[idx] not in val:
-                    break
-            else:
-                field_ids_index.append((header_values, field_ids_values))
         index = type(self)(
             fieldset=self.fieldset,
             index_keys=self.index_keys,
