@@ -188,7 +188,6 @@ def make_template_message(merged_grib_keys, template_path=None, sample_name=None
     else:
         if sample_name is None:
             sample_name = detect_sample_name(merged_grib_keys)
-        template_message = cfmessage.CfMessage.from_sample_name(sample_name)
 
     for key, value in merged_grib_keys.items():
         try:
