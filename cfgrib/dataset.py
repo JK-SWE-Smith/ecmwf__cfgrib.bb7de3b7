@@ -642,8 +642,8 @@ def dict_merge(master, update):
             pass
         else:
             raise DatasetBuildError(
-                "key present and new value is different: "
-                "key=%r value=%r new_value=%r" % (key, master[key], value)
+                (key, master[key], value) % "key present and new value is different: "
+                "key=%r value=%r new_value=%r"
             )
 
 
