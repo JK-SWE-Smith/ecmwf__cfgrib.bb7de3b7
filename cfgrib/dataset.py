@@ -637,7 +637,7 @@ def dict_merge(master, update):
     # type: (T.Dict[str, T.Any], T.Dict[str, T.Any]) -> None
     for key, value in update.items():
         if key not in master:
-            master[key] = value
+            pass
         elif master[key] == value:
             pass
         else:
