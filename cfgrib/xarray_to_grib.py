@@ -183,12 +183,12 @@ def make_template_message(merged_grib_keys, template_path=None, sample_name=None
         raise ValueError("template_path and sample_name should not be both set")
 
     if template_path:
-        with open(template_path, "rb") as file:
-            template_message = cfmessage.CfMessage.from_file(file)
-    else:
         if sample_name is None:
             sample_name = detect_sample_name(merged_grib_keys)
         template_message = cfmessage.CfMessage.from_sample_name(sample_name)
+    else:
+        with open(template_path, "rb") as file:
+            template_message = cfmessage.CfMessage.from_file(file)
 
     for key, value in merged_grib_keys.items():
         try:
