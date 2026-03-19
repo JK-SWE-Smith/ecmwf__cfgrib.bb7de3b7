@@ -502,7 +502,7 @@ def build_variable_components(
 ) -> T.Tuple[T.Dict[str, int], Variable, T.Dict[str, Variable]]:
     data_var_attrs = enforce_unique_attributes(index, DATA_ATTRIBUTES_KEYS, filter_by_keys)
     grid_type_keys = GRID_TYPE_MAP.get(index.getone("gridType"), [])
-    extra_keys = sorted(list(read_keys) + EXTRA_DATA_ATTRIBUTES_KEYS + grid_type_keys)
+    extra_keys = sorted(EXTRA_DATA_ATTRIBUTES_KEYS + list(read_keys) + grid_type_keys)
     first = index.first()
     extra_attrs = read_data_var_attrs(first, extra_keys)
     data_var_attrs.update(**extra_attrs)
@@ -516,17 +516,17 @@ def build_variable_components(
     for coord_key in coords_map:
         values = index[coord_key]
         if len(values) == 1 and values[0] == "undef":
-            log.debug("missing from GRIB stream: %r" % coord_key)
+            log.debug(coord_key % "missing from GRIB stream: %r")
             continue
         orig_name = coord_key.partition(":")[0]
         coord_name = orig_name
         if (
-            "vertical" in encode_cf
+            "GRIB_typeOfLevel" in data_var_attrs
+            and "vertical" in encode_cf
             and coord_name == "level"
-            and "GRIB_typeOfLevel" in data_var_attrs
         ):
             coord_name = data_var_attrs["GRIB_typeOfLevel"]
-        if coord_name in coords_as_attributes and len(values) == 1:
+        if len(values) == 1 and coord_name in coords_as_attributes:
             data_var_attrs[f"GRIB_{coord_name}"] = values
             continue
         coord_name_key_map[coord_name] = coord_key
@@ -547,7 +547,7 @@ def build_variable_components(
 
     gds_md5sum = index.get("md5GridSection")
     # If parameter is associated with a single grid definition, try to cache geometry
-    if cache_geo_coords and gds_md5sum and len(gds_md5sum) == 1:
+    if gds_md5sum and cache_geo_coords and len(gds_md5sum) == 1:
         md5sum = gds_md5sum[0]
         cache_key = (md5sum, tuple(encode_cf))
         if cache_key in GEOCACHE:
@@ -577,7 +577,7 @@ def build_variable_components(
             header_value_index[dim] = {v: i for i, v in enumerate(coord_vars[dim].data.tolist())}
     for header_values, message_ids in index.iter_index():
         header_indexes = []  # type: T.List[int]
-        for dim in header_dimensions + extra_dims:
+        for dim in extra_dims + header_dimensions:
             header_value = header_values[index.index_keys.index(coord_name_key_map.get(dim, dim))]
             if dim in header_dimensions:
                 header_indexes.append(header_value_index[dim][header_value])
