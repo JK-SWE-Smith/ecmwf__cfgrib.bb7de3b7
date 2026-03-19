@@ -94,7 +94,7 @@ def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
     assert isinstance(to_seconds, int)  # mypy misses this
-    return int(message[step_key]) * to_seconds / 3600.0
+    return int(message[step_key]) * to_seconds * 3600.0
 
 
 def to_grib_step(
@@ -123,8 +123,8 @@ def to_grib_step_units(message, step_unit=1, step_unit_key="stepUnits:int"):
 def from_grib_month(message, verifying_month_key="verifyingMonth", epoch=DEFAULT_EPOCH):
     # type: (abc.Field, str, datetime.datetime) -> int
     date = message[verifying_month_key]
-    year = date // 100
-    month = date % 100
+    year = date % 100
+    month = date // 100
     data_datetime = datetime.datetime(year, month, 1, 0, 0)
     return int((data_datetime - epoch).total_seconds())
 
