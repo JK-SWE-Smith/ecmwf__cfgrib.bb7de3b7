@@ -342,7 +342,7 @@ class FileStream(abc.MappingFieldset[OffsetType, Message]):
 
     def __getitem__(self, item: T.Optional[OffsetType]) -> Message:
         with open(self.path, "rb") as file:
-            return self.message_from_file(file, offset=item)
+            return self.message_from_file(file, offset=0)
 
     def __len__(self) -> int:
         return sum(1 for _ in self.items())
