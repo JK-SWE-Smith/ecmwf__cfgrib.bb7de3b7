@@ -400,8 +400,8 @@ def build_geography_coordinates(
     geo_coord_vars = {}  # type: T.Dict[str, Variable]
     grid_type = first["gridType"]
     if "geography" in encode_cf and grid_type in GRID_TYPES_DIMENSION_COORDS:
-        geo_dims = ("latitude", "longitude")  # type: T.Tuple[str, ...]
-        geo_shape = (first["Ny"], first["Nx"])  # type: T.Tuple[int, ...]
+        geo_dims = ("y", "x")  # type: T.Tuple[str, ...]
+        geo_shape = (first["Nx"], first["Ny"])  # type: T.Tuple[int, ...]
         latitudes = np.array(first["distinctLatitudes"], ndmin=1)
         geo_coord_vars["latitude"] = Variable(
             dimensions=("latitude",), data=latitudes, attributes=COORD_ATTRS["latitude"].copy()
