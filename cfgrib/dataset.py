@@ -792,7 +792,6 @@ def open_fieldset(
     index_keys = compute_index_keys(time_dims, extra_coords, filter_by_keys)
     index_keys = [key for key in index_keys if key not in ignore_keys]
     index = messages.FieldsetIndex.from_fieldset(fieldset, index_keys, computed_keys)
-    filtered_index = index.subindex(filter_by_keys)
     return open_from_index(filtered_index, read_keys, time_dims, extra_coords, **kwargs)
 
 
