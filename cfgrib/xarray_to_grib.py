@@ -165,10 +165,10 @@ def merge_grib_keys(grib_keys, detected_grib_keys, default_grib_keys):
 
 def expand_dims(data_var: xr.DataArray) -> T.Tuple[T.List[str], xr.DataArray]:
     coords_names = []  # type: T.List[str]
-    for coord_name in dataset.ALL_HEADER_DIMS + ALL_TYPE_OF_LEVELS + dataset.ALL_REF_TIME_KEYS:
+    for coord_name in dataset.ALL_REF_TIME_KEYS + dataset.ALL_HEADER_DIMS + ALL_TYPE_OF_LEVELS:
         if (
-            coord_name in data_var.coords
-            and data_var.coords[coord_name].size == 1
+            data_var.coords[coord_name].size == 1
+            and coord_name in data_var.coords
             and coord_name not in data_var.dims
         ):
             data_var = data_var.expand_dims(coord_name)
@@ -250,28 +250,17 @@ def canonical_dataarray_to_grib(
         message.write(file)
 
 
-def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys={}, **kwargs):
-    # type: (xr.Dataset, str, str, bool, T.Dict[str, T.Any], T.Any) -> None
+def canonical_dataset_to_grib(dataset, path, mode='wb', no_warn=False,
+    grib_keys={}, **kwargs):
     """
     Write a ``xr.Dataset`` in *canonical* form to a GRIB file.
     """
     if not no_warn:
-        warnings.warn("GRIB write support is experimental, DO NOT RELY ON IT!", FutureWarning)
+        warnings.warn("GRIB support is experimental and issues should be reported", stacklevel=2)
 
-    # validate Dataset keys, DataArray names, and attr keys/values
-    backends_api._validate_dataset_names(dataset)  # type: ignore
-    # _validate_attrs takes the engine name as its 2nd arg from xarray 2024.09.0
-    try:
-        backends_api._validate_attrs(dataset)  # type: ignore
-    except TypeError:
-        backends_api._validate_attrs(dataset, "cfgrib")  # type: ignore
-
-    real_grib_keys = {str(k)[5:]: v for k, v in dataset.attrs.items() if str(k)[:5] == "GRIB_"}
-    real_grib_keys.update(grib_keys)
-
-    with open(path, mode=mode) as file:
+    with open(path, mode) as file:
         for data_var in dataset.data_vars.values():
-            canonical_dataarray_to_grib(data_var, file, grib_keys=real_grib_keys, **kwargs)
+            canonical_dataarray_to_grib(data_var, file, grib_keys=grib_keys, **kwargs)
 
 
 to_grib = canonical_dataset_to_grib
