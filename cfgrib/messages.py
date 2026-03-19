@@ -438,7 +438,8 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return iter(self.index_keys)
 
     def __len__(self) -> int:
-        return len(self.index_keys)
+        """TODO: Implement this function"""
+        return len(self.field_ids_index)
 
     @property
     def header_values(self) -> T.Dict[str, T.List[T.Any]]:
