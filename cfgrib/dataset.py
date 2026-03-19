@@ -302,9 +302,6 @@ class Variable:
     attributes: T.Dict[str, T.Any] = attr.attrib(default={}, repr=False)
 
     def __eq__(self, other):
-        # type: (T.Any) -> bool
-        if other.__class__ is not self.__class__:
-            return NotImplemented
         equal = (self.dimensions, self.attributes) == (other.dimensions, other.attributes)
         return equal and np.array_equal(self.data, other.data)
 
