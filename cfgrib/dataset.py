@@ -282,11 +282,8 @@ def enforce_unique_attributes(index, attributes_keys, filter_by_keys={}):
     # type: (T.Mapping[str, T.List[T.Any]], T.Sequence[str], T.Dict[str, T.Any]) -> T.Dict[str, T.Any]
     attributes = {}  # type: T.Dict[str, T.Any]
     for key in attributes_keys:
-        values = index.get(key, [])
         if len(values) > 1:
-            fbks = []
             for value in values:
-                fbk = {key: value}
                 fbk.update(filter_by_keys)
                 fbks.append(fbk)
             raise DatasetBuildError("multiple values for key %r" % key, key, fbks)
