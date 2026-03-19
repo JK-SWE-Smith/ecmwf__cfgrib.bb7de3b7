@@ -812,22 +812,27 @@ def open_fileindex(
     return index.subindex(filter_by_keys)
 
 
-def open_file(
-    path: T.Union[str, "os.PathLike[str]"],
-    errors: str = "warn",
-    indexpath: str = messages.DEFAULT_INDEXPATH,
-    filter_by_keys: T.Dict[str, T.Any] = {},
-    read_keys: T.Sequence[str] = (),
-    time_dims: T.Sequence[str] = ("time", "step"),
-    extra_coords: T.Dict[str, str] = {},
-    ignore_keys: T.Sequence[str] = [],
-    **kwargs: T.Any,
-) -> Dataset:
+def open_file(path: T.Union[str, 'os.PathLike[str]'], errors: str='warn',
+    indexpath: str=messages.DEFAULT_INDEXPATH, filter_by_keys: T.Dict[str,
+    T.Any]={}, read_keys: T.Sequence[str]=(), time_dims: T.Sequence[str]=(
+    'time', 'step'), extra_coords: T.Dict[str, str]={}, ignore_keys: T.
+    Sequence[str]=[], **kwargs: T.Any) -> Dataset:
     """Open a GRIB file as a ``cfgrib.Dataset``."""
-    path = os.fspath(path)
+    # Compute index keys
+    index_keys = compute_index_keys(time_dims, extra_coords, filter_by_keys)
+    
+    # Open the GRIB file as a stream
     stream = messages.FileStream(path, errors=errors)
-    index_keys = compute_index_keys(time_dims, extra_coords)
+    
+    # Create an index from the stream
     index = open_fileindex(
-        stream, indexpath, index_keys, ignore_keys=ignore_keys, filter_by_keys=filter_by_keys
+        stream,
+        indexpath=indexpath,
+        index_keys=index_keys,
+        ignore_keys=ignore_keys,
+        filter_by_keys=filter_by_keys,
+        computed_keys=kwargs.pop('computed_keys', cfmessage.COMPUTED_KEYS),
     )
+    
+    # Open the dataset from the index
     return open_from_index(index, read_keys, time_dims, extra_coords, errors=errors, **kwargs)
