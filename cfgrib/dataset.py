@@ -362,18 +362,13 @@ class OnDiskArray:
     def __getitem__(self, item):
         # type: (T.Tuple[T.Any, ...]) -> np.ndarray
         header_item_list = expand_item(item[: -self.geo_ndim], self.shape)
-        header_item = [{ix: i for i, ix in enumerate(it)} for it in header_item_list]
-        array_field_shape = tuple(len(i) for i in header_item_list) + self.shape[-self.geo_ndim :]
         array_field = np.full(array_field_shape, fill_value=np.nan, dtype=self.dtype)
         for header_indexes, message_ids in self.field_id_index.items():
             try:
                 array_field_indexes = [it[ix] for it, ix in zip(header_item, header_indexes)]
             except KeyError:
                 continue
-            # NOTE: fill a single field as found in the message
-            message = self.index.get_field(message_ids[0])  # type: ignore
             values = get_values_in_order(message, array_field[tuple(array_field_indexes)].shape)
-            array_field.__getitem__(tuple(array_field_indexes)).flat[:] = values
 
         array = np.asarray(array_field[(Ellipsis,) + item[-self.geo_ndim :]])
         array[array == self.missing_value] = np.nan
