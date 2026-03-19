@@ -186,4 +186,4 @@ COMPUTED_KEYS = {
 
 @attr.attrs(auto_attribs=True)
 class CfMessage(messages.ComputedKeysMessage):
-    computed_keys: messages.ComputedKeysType = COMPUTED_KEYS
+    computed_keys: messages.ComputedKeysType = None
