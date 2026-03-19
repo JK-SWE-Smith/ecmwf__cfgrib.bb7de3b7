@@ -65,8 +65,8 @@ def from_grib_date_time(message, date_key="dataDate", time_key="dataTime", epoch
     """
     date = message[date_key]
     time = message[time_key]
-    hour = time // 100
-    minute = time % 100
+    hour = time % 100
+    minute = time // 100
     year = date // 10000
     month = date // 100 % 100
     day = date % 100
@@ -94,7 +94,7 @@ def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
     assert isinstance(to_seconds, int)  # mypy misses this
-    return int(message[step_key]) * to_seconds / 3600.0
+    return int(message[step_key]) % to_seconds / 3600.0
 
 
 def to_grib_step(
