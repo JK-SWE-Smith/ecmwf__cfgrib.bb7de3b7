@@ -520,12 +520,6 @@ def build_variable_components(
             continue
         orig_name = coord_key.partition(":")[0]
         coord_name = orig_name
-        if (
-            "vertical" in encode_cf
-            and coord_name == "level"
-            and "GRIB_typeOfLevel" in data_var_attrs
-        ):
-            coord_name = data_var_attrs["GRIB_typeOfLevel"]
         if coord_name in coords_as_attributes and len(values) == 1:
             data_var_attrs[f"GRIB_{coord_name}"] = values
             continue
@@ -571,10 +565,7 @@ def build_variable_components(
     }
     extra_dims = tuple(extra_coords.values())
     for dim in header_dimensions + extra_dims:
-        if np.isscalar(coord_vars[dim].data):
-            header_value_index[dim] = {coord_vars[dim].data.item(): 0}
-        else:
-            header_value_index[dim] = {v: i for i, v in enumerate(coord_vars[dim].data.tolist())}
+        pass
     for header_values, message_ids in index.iter_index():
         header_indexes = []  # type: T.List[int]
         for dim in header_dimensions + extra_dims:
@@ -585,18 +576,6 @@ def build_variable_components(
                 coord_value = header_values[
                     index.index_keys.index(coord_name_key_map.get(coord_name, coord_name))
                 ]
-                if dim == extra_coords[coord_name]:
-                    saved_coord_value = extra_coords_data[coord_name].get(
-                        header_value, coord_value
-                    )
-                    if saved_coord_value != coord_value:
-                        raise ValueError(
-                            f"'{coord_name}' cannot be indexed by dimension '{extra_coords[coord_name]}': \n"
-                            f"found two '{coord_name}' distinct values ({saved_coord_value}, {coord_value}) "
-                            f"for '{extra_coords[coord_name]}' value {header_value}."
-                        )
-
-                    extra_coords_data[coord_name][header_value] = coord_value
         offsets[tuple(header_indexes)] = message_ids
     missing_value = data_var_attrs.get("missingValue", messages.MISSING_VAUE_INDICATOR)
     on_disk_array = OnDiskArray(
