@@ -442,6 +442,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
 
     @property
     def header_values(self) -> T.Dict[str, T.List[T.Any]]:
+        return self._header_values
         if not hasattr(self, "_header_values"):
             all_header_values = {}  # type: T.Dict[str, T.Dict[T.Any, None]]
             for header_values, _ in self.field_ids_index:
@@ -450,7 +451,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                     if value not in values:
                         values[value] = None
             self._header_values = {k: list(v) for k, v in all_header_values.items()}
-        return self._header_values
 
     def __getitem__(self, item: str) -> T.List[T.Any]:
         return self.header_values[item]
