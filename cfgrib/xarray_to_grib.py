@@ -154,13 +154,14 @@ def detect_sample_name(grib_keys, sample_name_template="{geography}_{vertical}_g
 
 
 def merge_grib_keys(grib_keys, detected_grib_keys, default_grib_keys):
-    # type: (T.Dict[str, T.Any], T.Dict[str, T.Any], T.Dict[str, T.Any]) -> T.Dict[str, T.Any]
-    merged_grib_keys = {k: v for k, v in grib_keys.items()}
-    dataset.dict_merge(merged_grib_keys, detected_grib_keys)
-    for key, value in default_grib_keys.items():
-        if key not in merged_grib_keys:
-            merged_grib_keys[key] = value
-    return merged_grib_keys
+    """Merge GRIB keys from different sources with priority: grib_keys > detected_grib_keys > default_grib_keys"""
+    # Start with default keys as the base
+    merged = default_grib_keys.copy()
+    # Override with detected keys
+    merged.update(detected_grib_keys)
+    # Override with user-provided keys (highest priority)
+    merged.update(grib_keys)
+    return merged
 
 
 def expand_dims(data_var: xr.DataArray) -> T.Tuple[T.List[str], xr.DataArray]:
