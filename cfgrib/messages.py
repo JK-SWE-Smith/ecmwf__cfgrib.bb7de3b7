@@ -397,7 +397,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                     try:
                         value = field[key]
                     except KeyError:
-                        # get default type if Field does not support type specifier
                         if ":" not in key:
                             raise
                         else:
@@ -408,9 +407,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                     value = "undef"
                 if isinstance(value, (np.ndarray, list)):
                     value = tuple(value)
-                # NOTE: the following ensures that values of the same type that evaluate equal are
-                #   exactly the same object. The optimisation is especially useful for strings and
-                #   it also reduces the on-disk size of the index in a backward compatible way.
                 value = header_values_cache.setdefault((value, type(value)), value)
                 header_values.append(value)
             field_ids_index.setdefault(tuple(header_values), []).append(field_id)
@@ -420,12 +416,10 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
             field_ids_index=list(field_ids_index.items()),
             computed_keys=computed_keys,
         )
-        # record the index protocol version in the instance so it is dumped with pickle
         return self
 
     @classmethod
     def from_indexpath(cls, indexpath):
-        # type: (T.Type[C], str) -> C
         with open(indexpath, "rb") as file:
             index = pickle.load(file)
             if not isinstance(index, cls):
@@ -456,23 +450,20 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return self.header_values[item]
 
     def getone(self, item):
-        # type: (str) -> T.Any
         values = self[item]
         if len(values) != 1:
             raise ValueError("not one value for %r: %r" % (item, len(values)))
         return values[0]
 
     def subindex(self, filter_by_keys={}, **query):
-        # type: (C, T.Mapping[str, T.Any], T.Any) -> C
         query.update(filter_by_keys)
         raw_query = [(self.index_keys.index(k), v) for k, v in query.items()]
         field_ids_index = []
         for header_values, field_ids_values in self.field_ids_index:
             for idx, val in raw_query:
-                # Ensure that the values to be tested is a list or tuple
                 if not isinstance(val, (list, tuple)):
                     val = [val]
-                if header_values[idx] not in val:
+                if header_values[idx] in val:
                     break
             else:
                 field_ids_index.append((header_values, field_ids_values))
