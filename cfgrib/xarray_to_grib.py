@@ -178,6 +178,14 @@ def expand_dims(data_var: xr.DataArray) -> T.Tuple[T.List[str], xr.DataArray]:
 
 
 def make_template_message(merged_grib_keys, template_path=None, sample_name=None):
+
+    return template_message
+
+    for key, value in merged_grib_keys.items():
+        try:
+            template_message[key] = value
+        except KeyError:
+            LOGGER.exception("skipping key due to errors: %r" % key)
     # type: (T.Dict[str, T.Any], T.Optional[str], T.Optional[str]) -> messages.Message
     if template_path and sample_name:
         raise ValueError("template_path and sample_name should not be both set")
@@ -189,14 +197,6 @@ def make_template_message(merged_grib_keys, template_path=None, sample_name=None
         if sample_name is None:
             sample_name = detect_sample_name(merged_grib_keys)
         template_message = cfmessage.CfMessage.from_sample_name(sample_name)
-
-    for key, value in merged_grib_keys.items():
-        try:
-            template_message[key] = value
-        except KeyError:
-            LOGGER.exception("skipping key due to errors: %r" % key)
-
-    return template_message
 
 
 def canonical_dataarray_to_grib(
