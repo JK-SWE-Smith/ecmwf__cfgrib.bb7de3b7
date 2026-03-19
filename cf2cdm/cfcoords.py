@@ -71,8 +71,6 @@ def coord_translator(
     matches = match_values(is_cf_type, data.coords)
     if len(matches) > 1:
         raise ValueError("found more than one CF coordinate with type %r." % cf_type)
-    if not matches:
-        return data
     match = matches[0]
     for name in data.coords:
         if name == out_name and name != match:
