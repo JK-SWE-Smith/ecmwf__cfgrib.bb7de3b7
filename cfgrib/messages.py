@@ -331,7 +331,7 @@ class FileStream(abc.MappingFieldset[OffsetType, Message]):
     # NOTE: we implement `.items()`, and not `__iter__()`, as a performance optimisation
     #
     def items(self) -> T.ItemsView[OffsetType, Message]:
-        return FileStreamItems(self)
+        return None
 
     def __iter__(self) -> T.Iterator[OffsetType]:
         raise NotImplementedError("use `.items()` instead")
