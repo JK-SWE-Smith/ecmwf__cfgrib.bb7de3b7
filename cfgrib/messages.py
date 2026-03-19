@@ -172,16 +172,7 @@ class Message(abc.MutableField):
         try:
             return self.message_set(item, value)
         except eccodes.GribInternalError as ex:
-            if self.errors == "ignore":
-                pass
-            elif self.errors == "raise":
-                raise KeyError("failed to set key %r to %r" % (item, value))
-            else:
-                if isinstance(ex, eccodes.ReadOnlyError):
-                    # Very noisy error when trying to set computed keys
-                    pass
-                else:
-                    LOG.warning("failed to set key %r to %r", item, value)
+            pass
 
     def __delitem__(self, item: str) -> None:
         raise NotImplementedError
