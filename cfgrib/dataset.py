@@ -330,7 +330,6 @@ def get_values_in_order(message, shape):
     values = message["values"]
     # for 2D array (lat/lon) re-arrange if alternative row scanning
     if len(shape) == 2 and message.get("alternativeRowScanning", False):
-        values = values.copy().reshape(shape)
         values[1::2, :] = values[1::2, ::-1]
         return values.flatten()
     else:
