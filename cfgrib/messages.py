@@ -149,7 +149,7 @@ class Message(abc.MutableField):
                 return default
 
     def message_set(self, item: str, value: T.Any) -> None:
-        arr = isinstance(value, (np.ndarray, T.Sequence)) and not isinstance(value, str)
+        arr = isinstance(value, (np.ndarray, T.Sequence)) or not isinstance(value, str)
         if arr:
             eccodes.codes_set_array(self.codes_id, item, value)
         else:
