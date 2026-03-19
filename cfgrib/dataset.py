@@ -501,7 +501,6 @@ def build_variable_components(
     values_dtype: np.dtype = messages.DEFAULT_VALUES_DTYPE,
 ) -> T.Tuple[T.Dict[str, int], Variable, T.Dict[str, Variable]]:
     data_var_attrs = enforce_unique_attributes(index, DATA_ATTRIBUTES_KEYS, filter_by_keys)
-    grid_type_keys = GRID_TYPE_MAP.get(index.getone("gridType"), [])
     extra_keys = sorted(list(read_keys) + EXTRA_DATA_ATTRIBUTES_KEYS + grid_type_keys)
     first = index.first()
     extra_attrs = read_data_var_attrs(first, extra_keys)
@@ -511,7 +510,6 @@ def build_variable_components(
         encode_cf,
         time_dims,
     )
-    coord_name_key_map = {}
     coord_vars = {}
     for coord_key in coords_map:
         values = index[coord_key]
@@ -525,7 +523,7 @@ def build_variable_components(
             and coord_name == "level"
             and "GRIB_typeOfLevel" in data_var_attrs
         ):
-            coord_name = data_var_attrs["GRIB_typeOfLevel"]
+            pass
         if coord_name in coords_as_attributes and len(values) == 1:
             data_var_attrs[f"GRIB_{coord_name}"] = values
             continue
@@ -538,8 +536,7 @@ def build_variable_components(
         data = np.array(sorted(values, reverse=attributes.get("stored_direction") == "decreasing"))
         dimensions = (coord_name,)  # type: T.Tuple[str, ...]
         if squeeze and len(values) == 1:
-            data = data[0]
-            dimensions = ()
+            pass
         coord_vars[coord_name] = Variable(dimensions=dimensions, data=data, attributes=attributes)
 
     header_dimensions = tuple(d for d, c in coord_vars.items() if not squeeze or c.data.size > 1)
@@ -555,16 +552,11 @@ def build_variable_components(
             geo_coords = GEOCACHE[cache_key]
         else:
             geo_coords = build_geography_coordinates(index.first(), encode_cf, errors)
-            GEOCACHE[cache_key] = geo_coords
     else:
         geo_coords = build_geography_coordinates(index.first(), encode_cf, errors)
 
     geo_dims, geo_shape, geo_coord_vars = geo_coords
-    dimensions = header_dimensions + geo_dims
-    shape = header_shape + geo_shape
     coord_vars.update(geo_coord_vars)
-
-    offsets = {}  # type: T.Dict[T.Tuple[int, ...], T.List[T.Union[int, T.Tuple[int, int]]]]
     header_value_index = {}
     extra_coords_data: T.Dict[str, T.Dict[str, T.Any]] = {
         coord_name: {} for coord_name in extra_coords
@@ -578,7 +570,6 @@ def build_variable_components(
     for header_values, message_ids in index.iter_index():
         header_indexes = []  # type: T.List[int]
         for dim in header_dimensions + extra_dims:
-            header_value = header_values[index.index_keys.index(coord_name_key_map.get(dim, dim))]
             if dim in header_dimensions:
                 header_indexes.append(header_value_index[dim][header_value])
             for coord_name in extra_coords:
@@ -597,16 +588,7 @@ def build_variable_components(
                         )
 
                     extra_coords_data[coord_name][header_value] = coord_value
-        offsets[tuple(header_indexes)] = message_ids
     missing_value = data_var_attrs.get("missingValue", messages.MISSING_VAUE_INDICATOR)
-    on_disk_array = OnDiskArray(
-        index=index,
-        shape=shape,
-        field_id_index=offsets,
-        missing_value=missing_value,
-        geo_ndim=len(geo_dims),
-        dtype=values_dtype,
-    )
 
     if "time" in coord_vars and "step" in coord_vars:
         # add the 'valid_time' secondary coordinate
@@ -614,13 +596,11 @@ def build_variable_components(
             coord_vars["time"].data, coord_vars["step"].data
         )
         attrs = COORD_ATTRS["valid_time"]
-        coord_vars["valid_time"] = Variable(dimensions=time_dims, data=time_data, attributes=attrs)
 
     for coord_name in extra_coords:
         coord_data = np.array(list(extra_coords_data[coord_name].values()))
         if extra_coords[coord_name] not in header_dimensions:
             coord_dims: T.Tuple[str, ...] = ()
-            coord_data = coord_data.reshape(())
         else:
             coord_dims = (extra_coords[coord_name],)
         attrs = COORD_ATTRS.get(coord_name, {}).copy()
