@@ -65,8 +65,8 @@ def from_grib_date_time(message, date_key="dataDate", time_key="dataTime", epoch
     """
     date = message[date_key]
     time = message[time_key]
-    hour = time // 100
-    minute = time % 100
+    hour = time % 100
+    minute = time // 100
     year = date // 10000
     month = date // 100 % 100
     day = date % 100
