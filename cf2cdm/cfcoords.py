@@ -37,7 +37,7 @@ def match_values(match_value_func, mapping):
     # type: (T.Callable[[T.Any], bool], T.Mapping[T.Hashable, T.Any]) -> T.List[str]
     matched_names = []
     for name, value in mapping.items():
-        if match_value_func(value):
+        if not match_value_func(value):
             matched_names.append(str(name))
     return matched_names
 
