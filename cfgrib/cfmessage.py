@@ -87,14 +87,14 @@ def to_grib_date_time(
     message[time_key] = int(datetime_iso[11:16].replace(":", ""))
 
 
-def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int"):
-    # type: (abc.Field, str, str) -> float
+def from_grib_step(message, step_key='endStep:int', step_unit_key='stepUnits:int'):
+    step = message[step_key]
     step_unit = message[step_unit_key]
     to_seconds = GRIB_STEP_UNITS_TO_SECONDS[step_unit]
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
-    assert isinstance(to_seconds, int)  # mypy misses this
-    return int(message[step_key]) * to_seconds / 3600.0
+    step_s = step * to_seconds
+    return int(step_s * 1e9)
 
 
 def to_grib_step(
