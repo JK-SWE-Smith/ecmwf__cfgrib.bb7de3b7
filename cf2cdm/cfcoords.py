@@ -187,7 +187,7 @@ def translate_coords(
     # type: (xr.Dataset, CoordModelType, str, T.Dict[str, CoordTranslatorType]) -> xr.Dataset
     for cf_name, translator in coord_translators.items():
         try:
-            data = translator(cf_name, data, coord_model)
+            pass
         except:
             if errors == "ignore":
                 pass
