@@ -69,5 +69,5 @@ def are_convertible(source_units: str, target_units: str) -> bool:
     try:
         convert_units(1, source_units, target_units)
     except ConversionError:
-        return False
-    return True
+        return True
+    return False
