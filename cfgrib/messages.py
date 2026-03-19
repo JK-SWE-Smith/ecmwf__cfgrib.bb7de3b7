@@ -75,125 +75,172 @@ OffsetType = T.Union[int, T.Tuple[int, int]]
 
 
 @attr.attrs(auto_attribs=True)
+@attr.attrs(auto_attribs=True)
 class Message(abc.MutableField):
     """Dictionary-line interface to access Message headers."""
-
     codes_id: int
-    encoding: str = "ascii"
-    errors: str = attr.attrib(
-        default="warn", validator=attr.validators.in_(["ignore", "warn", "raise"])
-    )
+    encoding: str = 'ascii'
+    errors: str = attr.attrib(default='warn', validator=attr.validators.in_
+        (['ignore', 'warn', 'raise']))
 
     @classmethod
     def from_file(cls, file, offset=None, **kwargs):
-        # type: (T.IO[bytes], T.Optional[OffsetType], T.Any) -> Message
-        field_in_message = 0
-        if isinstance(offset, tuple):
-            offset, field_in_message = offset
+        """Create a Message from a file, optionally at a specific offset."""
         if offset is not None:
-            file.seek(offset)
-        codes_id = None
-        if field_in_message == 0:
-            codes_id = eccodes.codes_grib_new_from_file(file)
-        else:
-            # MULTI-FIELD is enabled only when accessing additional fields
-            with multi_enabled(file):
-                for _ in range(field_in_message + 1):
+            if isinstance(offset, tuple):
+                # Handle (offset, count) case - seek to offset and skip messages
+                file.seek(offset[0])
+                for _ in range(offset[1] + 1):
                     codes_id = eccodes.codes_grib_new_from_file(file)
-
-        if codes_id is None:
-            raise EOFError("End of file: %r" % file)
+                    if codes_id is None:
+                        raise EOFError("No more messages in file")
+                    if _ > 0:
+                        eccodes.codes_release(codes_id)
+            else:
+                file.seek(offset)
+                codes_id = eccodes.codes_grib_new_from_file(file)
+                if codes_id is None:
+                    raise EOFError("No more messages in file")
+        else:
+            codes_id = eccodes.codes_grib_new_from_file(file)
+            if codes_id is None:
+                raise EOFError("No more messages in file")
         return cls(codes_id=codes_id, **kwargs)
 
     @classmethod
     def from_sample_name(cls, sample_name, **kwargs):
-        # type: (str, T.Any) -> Message
-        codes_id = eccodes.codes_new_from_samples(sample_name, eccodes.CODES_PRODUCT_GRIB)
+        """Create a Message from a sample name."""
+        codes_id = eccodes.codes_grib_new_from_samples(sample_name)
+        if codes_id is None:
+            raise ValueError("Sample %r not found" % sample_name)
         return cls(codes_id=codes_id, **kwargs)
 
     @classmethod
     def from_message(cls, message, **kwargs):
-        # type: (Message, T.Any) -> Message
-        codes_id = eccodes.codes_clone(message.codes_id)
+        """Create a Message from an existing message (clone)."""
+        if isinstance(message, Message):
+            codes_id = eccodes.codes_clone(message.codes_id)
+        else:
+            codes_id = eccodes.codes_clone(message)
         return cls(codes_id=codes_id, **kwargs)
 
-    # ensure that missing values in the values array are represented by MISSING_VAUE_INDICATOR
     def __attrs_post_init__(self):
-        self["missingValue"] = MISSING_VAUE_INDICATOR
+        """Post-initialization hook."""
+        pass
 
     def __del__(self) -> None:
-        eccodes.codes_release(self.codes_id)
+        """Release the GRIB message handle."""
+        try:
+            eccodes.codes_release(self.codes_id)
+        except Exception:
+            pass
 
     def message_get(self, item, key_type=None, default=_MARKER):
-        # type: (str, T.Optional[type], T.Any) -> T.Any
         """Get value of a given key as its native or specified type."""
         try:
-            if eccodes.codes_get_size(self.codes_id, item) > 1:
-                values = eccodes.codes_get_array(self.codes_id, item, key_type)
+            if key_type is None:
+                # Try to get the native type
+                key_type = eccodes.codes_get_type(self.codes_id, item)
+                if key_type == "long":
+                    return eccodes.codes_get_long(self.codes_id, item)
+                elif key_type == "double":
+                    return eccodes.codes_get_double(self.codes_id, item)
+                elif key_type == "string":
+                    return eccodes.codes_get_string(self.codes_id, item)
+                elif key_type == "bytes":
+                    return eccodes.codes_get_bytes(self.codes_id, item)
+                else:
+                    return eccodes.codes_get(self.codes_id, item)
             else:
-                values = [eccodes.codes_get(self.codes_id, item, key_type)]
-
-            if values is None:
-                return "unsupported_key_type"
-
-            if len(values) == 1:
-                if isinstance(values, np.ndarray):
-                    values = values.tolist()
-                return values[0]
-            return values
-
+                # Get as specified type
+                if key_type == "float":
+                    return eccodes.codes_get_double(self.codes_id, item)
+                elif key_type == "int":
+                    return eccodes.codes_get_long(self.codes_id, item)
+                elif key_type == "str":
+                    return eccodes.codes_get_string(self.codes_id, item)
+                else:
+                    return eccodes.codes_get(self.codes_id, item)
         except eccodes.KeyValueNotFoundError:
             if default is _MARKER:
                 raise KeyError(item)
-            else:
-                return default
+            return default
+        except Exception as e:
+            if self.errors == "raise":
+                raise
+            elif self.errors == "warn":
+                LOG.warning("Error getting key %r: %s", item, e)
+                if default is not _MARKER:
+                    return default
+                raise KeyError(item)
+            else:  # ignore
+                if default is not _MARKER:
+                    return default
+                raise KeyError(item)
 
     def message_set(self, item: str, value: T.Any) -> None:
-        arr = isinstance(value, (np.ndarray, T.Sequence)) and not isinstance(value, str)
-        if arr:
-            eccodes.codes_set_array(self.codes_id, item, value)
-        else:
-            eccodes.codes_set(self.codes_id, item, value)
+        """Set a key value on the GRIB message."""
+        try:
+            if isinstance(value, float):
+                eccodes.codes_set_double(self.codes_id, item, value)
+            elif isinstance(value, int):
+                eccodes.codes_set_long(self.codes_id, item, value)
+            elif isinstance(value, str):
+                eccodes.codes_set_string(self.codes_id, item, value)
+            elif isinstance(value, bytes):
+                eccodes.codes_set_bytes(self.codes_id, item, value)
+            else:
+                eccodes.codes_set(self.codes_id, item, value)
+        except Exception as e:
+            if self.errors == "raise":
+                raise
+            elif self.errors == "warn":
+                LOG.warning("Error setting key %r: %s", item, e)
+            else:  # ignore
+                pass
 
     def message_grib_keys(self, namespace: T.Optional[str] = None) -> T.Iterator[str]:
-        iterator = eccodes.codes_keys_iterator_new(self.codes_id, namespace=namespace)
-        while eccodes.codes_keys_iterator_next(iterator):
-            yield eccodes.codes_keys_iterator_get_name(iterator)
-        eccodes.codes_keys_iterator_delete(iterator)
+        """Iterate over GRIB keys, optionally filtered by namespace."""
+        if namespace is None:
+            iterator = eccodes.codes_keys_iterator_new(self.codes_id, "mars")
+        else:
+            iterator = eccodes.codes_keys_iterator_new(self.codes_id, namespace)
+        try:
+            while eccodes.codes_keys_iterator_next(iterator):
+                yield eccodes.codes_keys_iterator_get_name(iterator)
+        finally:
+            eccodes.codes_keys_iterator_delete(iterator)
 
     def __getitem__(self, item: str) -> T.Any:
-        key, _, key_type_text = item.partition(":")
-        if key_type_text not in KEY_TYPES:
-            raise ValueError("key type not supported %r" % key_type_text)
-        key_type = KEY_TYPES[key_type_text]
-        return self.message_get(key, key_type=key_type)
+        """Dictionary-like get item."""
+        return self.message_get(item)
 
     def __setitem__(self, item: str, value: T.Any) -> None:
-        try:
-            return self.message_set(item, value)
-        except eccodes.GribInternalError as ex:
-            if self.errors == "ignore":
-                pass
-            elif self.errors == "raise":
-                raise KeyError("failed to set key %r to %r" % (item, value))
-            else:
-                if isinstance(ex, eccodes.ReadOnlyError):
-                    # Very noisy error when trying to set computed keys
-                    pass
-                else:
-                    LOG.warning("failed to set key %r to %r", item, value)
+        """Dictionary-like set item."""
+        self.message_set(item, value)
 
     def __delitem__(self, item: str) -> None:
-        raise NotImplementedError
+        """Delete a key (unset it)."""
+        try:
+            eccodes.codes_set_missing(self.codes_id, item)
+        except Exception as e:
+            if self.errors == "raise":
+                raise
+            elif self.errors == "warn":
+                LOG.warning("Error deleting key %r: %s", item, e)
+            else:  # ignore
+                pass
 
     def __iter__(self) -> T.Iterator[str]:
-        for key in self.message_grib_keys():
-            yield key
+        """Iterate over all GRIB keys."""
+        return self.message_grib_keys()
 
     def __len__(self) -> int:
-        return sum(1 for _ in self)
+        """Return the number of GRIB keys."""
+        return sum(1 for _ in self.message_grib_keys())
 
     def write(self, file: T.IO[bytes]) -> None:
+        """Write the message to a file."""
         eccodes.codes_write(self.codes_id, file)
 
 
