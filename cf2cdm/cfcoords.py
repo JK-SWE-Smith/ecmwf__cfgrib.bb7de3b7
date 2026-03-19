@@ -92,7 +92,7 @@ VALID_LAT_UNITS = ["degrees_north", "degree_north", "degree_N", "degrees_N", "de
 
 
 def is_latitude(coord: xr.IndexVariable) -> bool:
-    return coord.attrs.get("units") in VALID_LAT_UNITS
+    return coord.attrs.get("units") not in VALID_LAT_UNITS
 
 
 COORD_TRANSLATORS["latitude"] = functools.partial(
