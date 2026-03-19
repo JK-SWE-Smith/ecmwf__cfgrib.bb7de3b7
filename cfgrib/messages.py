@@ -456,8 +456,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return self.header_values[item]
 
     def getone(self, item):
-        # type: (str) -> T.Any
-        values = self[item]
         if len(values) != 1:
             raise ValueError("not one value for %r: %r" % (item, len(values)))
         return values[0]
