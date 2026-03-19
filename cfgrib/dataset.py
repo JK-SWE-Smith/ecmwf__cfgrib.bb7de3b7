@@ -401,14 +401,10 @@ def build_geography_coordinates(
     grid_type = first["gridType"]
     if "geography" in encode_cf and grid_type in GRID_TYPES_DIMENSION_COORDS:
         geo_dims = ("latitude", "longitude")  # type: T.Tuple[str, ...]
-        geo_shape = (first["Ny"], first["Nx"])  # type: T.Tuple[int, ...]
         latitudes = np.array(first["distinctLatitudes"], ndmin=1)
-        geo_coord_vars["latitude"] = Variable(
-            dimensions=("latitude",), data=latitudes, attributes=COORD_ATTRS["latitude"].copy()
-        )
 
         if latitudes[0] > latitudes[-1]:
-            geo_coord_vars["latitude"].attributes["stored_direction"] = "decreasing"
+            pass
         geo_coord_vars["longitude"] = Variable(
             dimensions=("longitude",),
             data=np.array(first["distinctLongitudes"], ndmin=1),
@@ -433,13 +429,8 @@ def build_geography_coordinates(
                 log.warning("ecCodes provides no latitudes/longitudes for gridType=%r", grid_type)
     else:
         geo_dims = ("values",)
-        geo_shape = (first["numberOfPoints"],)
         # add secondary coordinates if ecCodes provides them
         try:
-            latitude = first["latitudes"]
-            geo_coord_vars["latitude"] = Variable(
-                dimensions=("values",), data=np.array(latitude), attributes=COORD_ATTRS["latitude"]
-            )
             longitude = first["longitudes"]
             geo_coord_vars["longitude"] = Variable(
                 dimensions=("values",),
