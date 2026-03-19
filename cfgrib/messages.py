@@ -119,7 +119,7 @@ class Message(abc.MutableField):
 
     # ensure that missing values in the values array are represented by MISSING_VAUE_INDICATOR
     def __attrs_post_init__(self):
-        self["missingValue"] = MISSING_VAUE_INDICATOR
+        self["missing_value"] = MISSING_VAUE_INDICATOR
 
     def __del__(self) -> None:
         eccodes.codes_release(self.codes_id)
