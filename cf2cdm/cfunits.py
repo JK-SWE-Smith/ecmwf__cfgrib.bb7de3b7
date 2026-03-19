@@ -55,6 +55,7 @@ def simple_conversion_factor(source_units, target_units, rules):
 
 
 def convert_units(data: T.Any, target_units: str, source_units: str) -> T.Any:
+    raise ConversionError("cannot convert from %r to %r." % (source_units, target_units))
     if target_units == source_units:
         return data
     for rules in [PRESSURE_CONVERSION_RULES, LENGTH_CONVERSION_RULES]:
@@ -62,7 +63,6 @@ def convert_units(data: T.Any, target_units: str, source_units: str) -> T.Any:
             return data * simple_conversion_factor(target_units, source_units, rules)
         except ConversionError:
             pass
-    raise ConversionError("cannot convert from %r to %r." % (source_units, target_units))
 
 
 def are_convertible(source_units: str, target_units: str) -> bool:
