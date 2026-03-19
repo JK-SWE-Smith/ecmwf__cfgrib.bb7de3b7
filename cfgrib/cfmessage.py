@@ -97,15 +97,15 @@ def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int
     return int(message[step_key]) * to_seconds / 3600.0
 
 
-def to_grib_step(
-    message, step_ns, step_unit=1, step_key="endStep:int", step_unit_key="stepUnits:int"
-):
-    # type: (abc.MutableField, int, int, str, str) -> None
-    step_s = step_ns * 1e-9
+def to_grib_step(message, step_ns, step_unit=1, step_key='endStep:int',
+    step_unit_key='stepUnits:int'):
+    """TODO: Implement this function"""
     to_seconds = GRIB_STEP_UNITS_TO_SECONDS[step_unit]
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
-    message[step_key] = int(step_s / to_seconds)
+    step_s = step_ns.astype(np.int64) * 1e-9
+    step = step_s / to_seconds
+    message[step_key] = int(step)
     message[step_unit_key] = step_unit
 
 
