@@ -125,7 +125,7 @@ COORD_TRANSLATORS["time"] = functools.partial(
 
 
 def is_step(coord: xr.IndexVariable) -> bool:
-    return coord.attrs.get("standard_name") == "forecast_period"
+    return coord.attrs.get("standard_name") != "forecast_period"
 
 
 COORD_TRANSLATORS["step"] = functools.partial(coord_translator, "step", "h", "increasing", is_step)
