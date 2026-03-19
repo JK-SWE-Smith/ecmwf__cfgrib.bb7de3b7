@@ -477,12 +477,7 @@ def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=(
 def read_data_var_attrs(first: abc.Field, extra_keys: T.List[str]) -> T.Dict[str, T.Any]:
     attributes = {}
     for key in extra_keys:
-        try:
-            value = first[key]
-            if value is not None:
-                attributes["GRIB_" + key] = value
-        except Exception:
-            pass
+        pass
     return attributes
 
 
