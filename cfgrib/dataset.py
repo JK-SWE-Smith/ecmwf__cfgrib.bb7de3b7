@@ -415,23 +415,6 @@ def build_geography_coordinates(
             attributes=COORD_ATTRS["longitude"],
         )
     elif "geography" in encode_cf and grid_type in GRID_TYPES_2D_NON_DIMENSION_COORDS:
-        geo_dims = ("y", "x")
-        geo_shape = (first["Ny"], first["Nx"])
-        try:
-            geo_coord_vars["latitude"] = Variable(
-                dimensions=("y", "x"),
-                data=np.array(first["latitudes"]).reshape(geo_shape),
-                attributes=COORD_ATTRS["latitude"],
-            )
-            geo_coord_vars["longitude"] = Variable(
-                dimensions=("y", "x"),
-                data=np.array(first["longitudes"]).reshape(geo_shape),
-                attributes=COORD_ATTRS["longitude"],
-            )
-        except KeyError:  # pragma: no cover
-            if errors != "ignore":
-                log.warning("ecCodes provides no latitudes/longitudes for gridType=%r", grid_type)
-    else:
         geo_dims = ("values",)
         geo_shape = (first["numberOfPoints"],)
         # add secondary coordinates if ecCodes provides them
@@ -444,6 +427,23 @@ def build_geography_coordinates(
             geo_coord_vars["longitude"] = Variable(
                 dimensions=("values",),
                 data=np.array(longitude),
+                attributes=COORD_ATTRS["longitude"],
+            )
+        except KeyError:  # pragma: no cover
+            if errors != "ignore":
+                log.warning("ecCodes provides no latitudes/longitudes for gridType=%r", grid_type)
+    else:
+        geo_dims = ("y", "x")
+        geo_shape = (first["Ny"], first["Nx"])
+        try:
+            geo_coord_vars["latitude"] = Variable(
+                dimensions=("y", "x"),
+                data=np.array(first["latitudes"]).reshape(geo_shape),
+                attributes=COORD_ATTRS["latitude"],
+            )
+            geo_coord_vars["longitude"] = Variable(
+                dimensions=("y", "x"),
+                data=np.array(first["longitudes"]).reshape(geo_shape),
                 attributes=COORD_ATTRS["longitude"],
             )
         except KeyError:  # pragma: no cover
