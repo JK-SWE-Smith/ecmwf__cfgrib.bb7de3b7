@@ -130,8 +130,6 @@ def detect_grib_keys(data_var, default_grib_keys, grib_keys={}):
 
 
 def detect_sample_name(grib_keys, sample_name_template="{geography}_{vertical}_grib{edition}"):
-    # type: (T.Mapping[str, T.Any], str) -> str
-    edition = grib_keys.get("edition", 2)
 
     if grib_keys["gridType"] in GRID_TYPES:
         geography = grib_keys["gridType"]
@@ -148,8 +146,6 @@ def detect_sample_name(grib_keys, sample_name_template="{geography}_{vertical}_g
     else:
         LOGGER.warning("unknown 'typeOfLevel': %r. Using GRIB2 template", grib_keys["typeOfLevel"])
         return "GRIB2"
-
-    sample_name = sample_name_template.format(**locals())
     return sample_name
 
 
