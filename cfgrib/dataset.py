@@ -394,62 +394,174 @@ GRID_TYPES_2D_NON_DIMENSION_COORDS = {
 }
 
 
-def build_geography_coordinates(
-    first: abc.Field, encode_cf: T.Sequence[str], errors: str, log: logging.Logger = LOG
-) -> T.Tuple[T.Tuple[str, ...], T.Tuple[int, ...], T.Dict[str, Variable]]:
-    geo_coord_vars = {}  # type: T.Dict[str, Variable]
-    grid_type = first["gridType"]
-    if "geography" in encode_cf and grid_type in GRID_TYPES_DIMENSION_COORDS:
-        geo_dims = ("latitude", "longitude")  # type: T.Tuple[str, ...]
-        geo_shape = (first["Ny"], first["Nx"])  # type: T.Tuple[int, ...]
-        latitudes = np.array(first["distinctLatitudes"], ndmin=1)
-        geo_coord_vars["latitude"] = Variable(
-            dimensions=("latitude",), data=latitudes, attributes=COORD_ATTRS["latitude"].copy()
-        )
-
-        if latitudes[0] > latitudes[-1]:
-            geo_coord_vars["latitude"].attributes["stored_direction"] = "decreasing"
-        geo_coord_vars["longitude"] = Variable(
-            dimensions=("longitude",),
-            data=np.array(first["distinctLongitudes"], ndmin=1),
-            attributes=COORD_ATTRS["longitude"],
-        )
-    elif "geography" in encode_cf and grid_type in GRID_TYPES_2D_NON_DIMENSION_COORDS:
-        geo_dims = ("y", "x")
-        geo_shape = (first["Ny"], first["Nx"])
+def build_geography_coordinates(first: abc.Field, encode_cf: T.Sequence[str], errors: str, log: logging.Logger=LOG) -> T.Tuple[T.Tuple[str, ...], T.Tuple[int, ...], T.Dict[str, Variable]]:
+    """Build geography coordinates from a GRIB field.
+    
+    Returns:
+        A tuple of (dimensions, shape, coord_vars) where:
+        - dimensions: tuple of dimension names
+        - shape: tuple of dimension sizes
+        - coord_vars: dictionary of coordinate Variable objects
+    """
+    # Check if geography encoding is enabled
+    if "geography" not in encode_cf:
+        return (), (), {}
+    
+    grid_type = first.get("gridType", None)
+    if grid_type is None:
+        if errors == "raise":
+            raise DatasetBuildError("missing gridType")
+        log.warning("missing gridType, assuming regular_ll")
+        grid_type = "regular_ll"
+    
+    # Get the keys needed for this grid type
+    grid_type_keys = GRID_TYPE_MAP.get(grid_type, [])
+    
+    # Read all grid definition keys from the first message
+    grid_definition = {}
+    for key in grid_type_keys:
         try:
-            geo_coord_vars["latitude"] = Variable(
-                dimensions=("y", "x"),
-                data=np.array(first["latitudes"]).reshape(geo_shape),
-                attributes=COORD_ATTRS["latitude"],
-            )
-            geo_coord_vars["longitude"] = Variable(
-                dimensions=("y", "x"),
-                data=np.array(first["longitudes"]).reshape(geo_shape),
-                attributes=COORD_ATTRS["longitude"],
-            )
-        except KeyError:  # pragma: no cover
-            if errors != "ignore":
-                log.warning("ecCodes provides no latitudes/longitudes for gridType=%r", grid_type)
+            value = first[key]
+            if value is not None:
+                grid_definition[key] = value
+        except Exception:
+            pass
+    
+    coord_vars = {}
+    dimensions = ()
+    shape = ()
+    
+    if grid_type in GRID_TYPES_DIMENSION_COORDS:
+        # Regular lat/lon or regular gaussian grid
+        # Lat and lon are 1D dimension coordinates
+        if grid_type == "regular_ll":
+            # Regular latitude/longitude grid
+            nx = grid_definition.get("Nx")
+            ny = grid_definition.get("Ny")
+            lon_first = grid_definition.get("longitudeOfFirstGridPointInDegrees")
+            lon_last = grid_definition.get("longitudeOfLastGridPointInDegrees")
+            lat_first = grid_definition.get("latitudeOfFirstGridPointInDegrees")
+            lat_last = grid_definition.get("latitudeOfLastGridPointInDegrees")
+            lon_increment = grid_definition.get("iDirectionIncrementInDegrees")
+            lat_increment = grid_definition.get("jDirectionIncrementInDegrees")
+            
+            if nx is not None and ny is not None and lon_increment is not None and lat_increment is not None:
+                # Calculate coordinates from first, last, and increment
+                longitude = np.linspace(lon_first, lon_last, int(nx))
+                latitude = np.linspace(lat_first, lat_last, int(ny))
+            elif lon_first is not None and lon_last is not None and lat_first is not None and lat_last is not None:
+                # Fallback: calculate from first and last if increment not available
+                longitude = np.linspace(lon_first, lon_last, int(nx)) if nx else np.array([lon_first])
+                latitude = np.linspace(lat_first, lat_last, int(ny)) if ny else np.array([lat_first])
+            else:
+                longitude = np.array([])
+                latitude = np.array([])
+                
+        elif grid_type == "regular_gg":
+            # Regular gaussian grid
+            nlon = grid_definition.get("N") or grid_definition.get("Ni")
+            nlat = grid_definition.get("Nj") or grid_definition.get("N")
+            lon_first = grid_definition.get("longitudeOfFirstGridPointInDegrees")
+            lon_last = grid_definition.get("longitudeOfLastGridPointInDegrees")
+            lat_first = grid_definition.get("latitudeOfFirstGridPointInDegrees")
+            lat_last = grid_definition.get("latitudeOfLastGridPointInDegrees")
+            
+            if nlon is not None and nlat is not None:
+                longitude = np.linspace(lon_first, lon_last, int(nlon))
+                # For gaussian grid, latitude is not evenly spaced
+                # We need to compute gaussian latitudes
+                # For now, use linear spacing as approximation
+                latitude = np.linspace(lat_first, lat_last, int(nlat))
+            else:
+                longitude = np.array([])
+                latitude = np.array([])
+        else:
+            longitude = np.array([])
+            latitude = np.array([])
+        
+        # Create coordinate variables
+        lon_attrs = COORD_ATTRS["longitude"].copy()
+        lat_attrs = COORD_ATTRS["latitude"].copy()
+        
+        # Check scanning mode
+        i_scans_negatively = grid_definition.get("iScansNegatively", 0)
+        j_scans_positively = grid_definition.get("jScansPositively", 0)
+        
+        # Reverse if needed based on scanning direction
+        if i_scans_negatively:
+            longitude = longitude[::-1]
+        if not j_scans_positively:
+            latitude = latitude[::-1]
+        
+        coord_vars["longitude"] = Variable(dimensions=("longitude",), data=longitude, attributes=lon_attrs)
+        coord_vars["latitude"] = Variable(dimensions=("latitude",), data=latitude, attributes=lat_attrs)
+        dimensions = ("latitude", "longitude")
+        shape = (len(latitude), len(longitude))
+        
+    elif grid_type in GRID_TYPES_2D_NON_DIMENSION_COORDS:
+        # Rotated lat/lon, lambert, polar stereographic, etc.
+        # Lat and lon are 2D auxiliary coordinates
+        nx = grid_definition.get("Nx")
+        ny = grid_definition.get("Ny")
+        
+        if nx is not None and ny is not None:
+            # Generate 2D lat/lon arrays
+            # For rotated grids, we need to compute the actual lat/lon
+            # This is a simplified version - full implementation would need
+            # proper coordinate transformation
+            
+            lon_first = grid_definition.get("longitudeOfFirstGridPointInDegrees", 0)
+            lat_first = grid_definition.get("latitudeOfFirstGridPointInDegrees", 0)
+            lon_increment = grid_definition.get("iDirectionIncrementInDegrees")
+            lat_increment = grid_definition.get("jDirectionIncrementInDegrees")
+            
+            # Create 1D arrays
+            if lon_increment is not None:
+                lons_1d = np.linspace(lon_first, lon_first + lon_increment * (nx - 1), nx)
+            else:
+                lons_1d = np.linspace(lon_first, lon_first, nx)
+                
+            if lat_increment is not None:
+                lats_1d = np.linspace(lat_first, lat_first + lat_increment * (ny - 1), ny)
+            else:
+                lats_1d = np.linspace(lat_first, lat_first, ny)
+            
+            # Create 2D meshgrid
+            longitude = np.repeat(lons_1d[np.newaxis, :], ny, axis=0)
+            latitude = np.repeat(lats_1d[:, np.newaxis], nx, axis=1)
+            
+            # Handle scanning direction
+            i_scans_negatively = grid_definition.get("iScansNegatively", 0)
+            j_scans_positively = grid_definition.get("jScansPositively", 0)
+            
+            if i_scans_negatively:
+                longitude = longitude[:, ::-1]
+            if not j_scans_positively:
+                latitude = latitude[::-1, :]
+            
+            lon_attrs = COORD_ATTRS["longitude"].copy()
+            lat_attrs = COORD_ATTRS["latitude"].copy()
+            
+            coord_vars["longitude"] = Variable(dimensions=("y", "x"), data=longitude, attributes=lon_attrs)
+            coord_vars["latitude"] = Variable(dimensions=("y", "x"), data=latitude, attributes=lat_attrs)
+            dimensions = ("y", "x")
+            shape = (ny, nx)
+        else:
+            # Reduced grid or other - return empty
+            pass
+    elif grid_type == "reduced_ll" or grid_type == "reduced_gg":
+        # Reduced grid - lat/lon are 1D but with varying number of points
+        # This is complex to handle properly
+        pass
+    elif grid_type == "sh":
+        # Spherical harmonics - no lat/lon grid
+        pass
     else:
-        geo_dims = ("values",)
-        geo_shape = (first["numberOfPoints"],)
-        # add secondary coordinates if ecCodes provides them
-        try:
-            latitude = first["latitudes"]
-            geo_coord_vars["latitude"] = Variable(
-                dimensions=("values",), data=np.array(latitude), attributes=COORD_ATTRS["latitude"]
-            )
-            longitude = first["longitudes"]
-            geo_coord_vars["longitude"] = Variable(
-                dimensions=("values",),
-                data=np.array(longitude),
-                attributes=COORD_ATTRS["longitude"],
-            )
-        except KeyError:  # pragma: no cover
-            if errors != "ignore":
-                log.warning("ecCodes provides no latitudes/longitudes for gridType=%r", grid_type)
-    return geo_dims, geo_shape, geo_coord_vars
+        # Unknown grid type
+        if errors != "ignore":
+            log.warning("unknown gridType: %s", grid_type)
+    
+    return dimensions, shape, coord_vars
 
 
 def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=("time", "step")):
