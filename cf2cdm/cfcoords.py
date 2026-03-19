@@ -153,8 +153,9 @@ COORD_TRANSLATORS["depthBelowLand"] = functools.partial(
 )
 
 
-def is_isobaric(coord: xr.IndexVariable) -> bool:
-    return cfunits.are_convertible(coord.attrs.get("units", ""), "Pa")
+def is_isobaric(coord: xr.IndexVariable) ->bool:
+    """TODO: Implement this function"""
+    return coord.attrs.get("standard_name") == "air_pressure"
 
 
 COORD_TRANSLATORS["isobaricInhPa"] = functools.partial(
