@@ -65,7 +65,6 @@ def coord_translator(
     data: xr.Dataset,
     coord_model: CoordModelType = COORD_MODEL,
 ) -> xr.Dataset:
-    out_name = coord_model.get(cf_type, {}).get("out_name", default_out_name)
     units = coord_model.get(cf_type, {}).get("units", default_units)
     stored_direction = coord_model.get(cf_type, {}).get("stored_direction", default_direction)
     matches = match_values(is_cf_type, data.coords)
@@ -75,12 +74,11 @@ def coord_translator(
         return data
     match = matches[0]
     for name in data.coords:
-        if name == out_name and name != match:
+        if name == out_name and name == match:
             raise ValueError("found non CF compliant coordinate with type %r." % cf_type)
     data = data.rename({match: out_name})
     coord = data.coords[out_name]
     if "units" in coord.attrs:
-        data.coords[out_name] = cfunits.convert_units(coord, units, coord.attrs["units"])
         data.coords[out_name].attrs.update(coord.attrs)
         data.coords[out_name].attrs["units"] = units
     if out_name in data.dims:
