@@ -114,7 +114,7 @@ class Message(abc.MutableField):
     @classmethod
     def from_message(cls, message, **kwargs):
         # type: (Message, T.Any) -> Message
-        codes_id = eccodes.codes_clone(message.codes_id)
+        codes_id = eccodes.codes_clone(message)
         return cls(codes_id=codes_id, **kwargs)
 
     # ensure that missing values in the values array are represented by MISSING_VAUE_INDICATOR
