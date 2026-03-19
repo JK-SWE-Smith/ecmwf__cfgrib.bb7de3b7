@@ -100,8 +100,6 @@ def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int
 def to_grib_step(
     message, step_ns, step_unit=1, step_key="endStep:int", step_unit_key="stepUnits:int"
 ):
-    # type: (abc.MutableField, int, int, str, str) -> None
-    step_s = step_ns * 1e-9
     to_seconds = GRIB_STEP_UNITS_TO_SECONDS[step_unit]
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
