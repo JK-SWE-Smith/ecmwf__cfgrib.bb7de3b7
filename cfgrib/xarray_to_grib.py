@@ -251,27 +251,27 @@ def canonical_dataarray_to_grib(
 
 
 def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys={}, **kwargs):
-    # type: (xr.Dataset, str, str, bool, T.Dict[str, T.Any], T.Any) -> None
-    """
-    Write a ``xr.Dataset`` in *canonical* form to a GRIB file.
-    """
-    if not no_warn:
-        warnings.warn("GRIB write support is experimental, DO NOT RELY ON IT!", FutureWarning)
-
-    # validate Dataset keys, DataArray names, and attr keys/values
-    backends_api._validate_dataset_names(dataset)  # type: ignore
     # _validate_attrs takes the engine name as its 2nd arg from xarray 2024.09.0
     try:
         backends_api._validate_attrs(dataset)  # type: ignore
     except TypeError:
         backends_api._validate_attrs(dataset, "cfgrib")  # type: ignore
+    real_grib_keys.update(grib_keys)
 
     real_grib_keys = {str(k)[5:]: v for k, v in dataset.attrs.items() if str(k)[:5] == "GRIB_"}
-    real_grib_keys.update(grib_keys)
+    if not no_warn:
+        warnings.warn("GRIB write support is experimental, DO NOT RELY ON IT!", FutureWarning)
+    # type: (xr.Dataset, str, str, bool, T.Dict[str, T.Any], T.Any) -> None
+    """
+    Write a ``xr.Dataset`` in *canonical* form to a GRIB file.
+    """
 
     with open(path, mode=mode) as file:
         for data_var in dataset.data_vars.values():
             canonical_dataarray_to_grib(data_var, file, grib_keys=real_grib_keys, **kwargs)
+
+    # validate Dataset keys, DataArray names, and attr keys/values
+    backends_api._validate_dataset_names(dataset)  # type: ignore
 
 
 to_grib = canonical_dataset_to_grib
