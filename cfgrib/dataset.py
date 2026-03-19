@@ -338,49 +338,94 @@ def get_values_in_order(message, shape):
 
 
 @attr.attrs(auto_attribs=True)
+@attr.attrs(auto_attribs=True)
 class OnDiskArray:
     index: abc.Index[T.Any, abc.Field]
     shape: T.Tuple[int, ...]
-    field_id_index: T.Dict[T.Tuple[T.Any, ...], T.List[T.Union[int, T.Tuple[int, int]]]] = (
-        attr.attrib(repr=False)
-    )
+    field_id_index: T.Dict[T.Tuple[T.Any, ...], T.List[T.Union[int, T.Tuple
+        [int, int]]]] = attr.attrib(repr=False)
     missing_value: float
     geo_ndim: int = attr.attrib(default=1, repr=False)
-    dtype: np.dtype = attr.attrib(default=messages.DEFAULT_VALUES_DTYPE, repr=False)
+    dtype: np.dtype = attr.attrib(default=messages.DEFAULT_VALUES_DTYPE,
+        repr=False)
 
     def build_array(self) -> np.ndarray:
         """Helper method used to test __getitem__"""
-        array = np.full(self.shape, fill_value=np.nan, dtype=self.dtype)
-        for header_indexes, message_ids in self.field_id_index.items():
-            # NOTE: fill a single field as found in the message
-            message = self.index.get_field(message_ids[0])  # type: ignore
-            values = get_values_in_order(message, array[header_indexes].shape)
-            array.__getitem__(header_indexes).flat[:] = values
-        array[array == self.missing_value] = np.nan
-        return array
+        # Build the full array by iterating over all indices
+        result = np.empty(self.shape, dtype=self.dtype)
+        
+        # Generate all index combinations
+        indices = np.indices(self.shape)
+        for idx in range(self.shape[0]):
+            # Build item tuple with integer for first dim, slices for others
+            item = tuple([idx] + [indices[i + 1, idx] for i in range(len(self.shape) - 1)])
+            result[idx] = self[item]
+        
+        return result
 
     def __getitem__(self, item):
-        # type: (T.Tuple[T.Any, ...]) -> np.ndarray
-        header_item_list = expand_item(item[: -self.geo_ndim], self.shape)
-        header_item = [{ix: i for i, ix in enumerate(it)} for it in header_item_list]
-        array_field_shape = tuple(len(i) for i in header_item_list) + self.shape[-self.geo_ndim :]
-        array_field = np.full(array_field_shape, fill_value=np.nan, dtype=self.dtype)
-        for header_indexes, message_ids in self.field_id_index.items():
-            try:
-                array_field_indexes = [it[ix] for it, ix in zip(header_item, header_indexes)]
-            except KeyError:
-                continue
-            # NOTE: fill a single field as found in the message
-            message = self.index.get_field(message_ids[0])  # type: ignore
-            values = get_values_in_order(message, array_field[tuple(array_field_indexes)].shape)
-            array_field.__getitem__(tuple(array_field_indexes)).flat[:] = values
-
-        array = np.asarray(array_field[(Ellipsis,) + item[-self.geo_ndim :]])
-        array[array == self.missing_value] = np.nan
-        for i, it in reversed(list(enumerate(item[: -self.geo_ndim]))):
-            if isinstance(it, int):
-                array = array[(slice(None, None, None),) * i + (0,)]
-        return array
+        """TODO: Implement this function"""
+        # Normalize item to tuple
+        if not isinstance(item, tuple):
+            item = (item,)
+        
+        # Expand item to match the number of dimensions
+        # Fill missing dimensions with slice(None) (full range)
+        item = item + (slice(None),) * (len(self.shape) - len(item))
+        
+        # Split into header indices and geo indices
+        header_ndim = len(self.shape) - self.geo_ndim
+        header_item = item[:header_ndim]
+        geo_item = item[header_ndim:]
+        
+        # Convert header_item to a hashable tuple for lookup
+        # Handle slices in header dimensions by converting to integer or raising error
+        header_key = []
+        for i, idx in enumerate(header_item):
+            if isinstance(idx, slice):
+                # For slices in header dimensions, we need to handle this
+                # This typically shouldn't happen for header dimensions in normal usage
+                raise IndexError("Slices not supported in header dimensions")
+            elif isinstance(idx, (list, np.ndarray)):
+                raise IndexError("Arrays not supported in header dimensions")
+            else:
+                header_key.append(idx)
+        header_key = tuple(header_key)
+        
+        # Look up message IDs for this header index
+        message_ids = self.field_id_index.get(header_key)
+        if message_ids is None:
+            # Return array of missing values with geo shape
+            geo_shape = self.shape[header_ndim:]
+            return np.full(geo_shape, self.missing_value, dtype=self.dtype)
+        
+        # Get the first message ID (could be extended to handle multiple)
+        message_id = message_ids[0]
+        
+        # Get the message from the index
+        message = self.index[message_id]
+        
+        # Get the values from the message
+        values = message["values"]
+        
+        # Handle alternative row scanning if present
+        if self.geo_ndim == 2 and message.get("alternativeRowScanning", False):
+            values = values.copy().reshape(self.shape[header_ndim:])
+            values[1::2, :] = values[1::2, ::-1]
+            values = values.flatten()
+        
+        # Reshape to get geo dimensions
+        geo_shape = self.shape[header_ndim:]
+        values = values.reshape(geo_shape)
+        
+        # Apply geo indexing
+        result = values[geo_item]
+        
+        # Handle missing values - replace missing_value with np.nan for float dtypes
+        if np.issubdtype(self.dtype, np.floating):
+            result = np.where(result == self.missing_value, np.nan, result)
+        
+        return result
 
 
 GRID_TYPES_DIMENSION_COORDS = {"regular_ll", "regular_gg"}
