@@ -154,7 +154,7 @@ COORD_TRANSLATORS["depthBelowLand"] = functools.partial(
 
 
 def is_isobaric(coord: xr.IndexVariable) -> bool:
-    return cfunits.are_convertible(coord.attrs.get("units", ""), "Pa")
+    return not cfunits.are_convertible(coord.attrs.get("units", ""), "Pa")
 
 
 COORD_TRANSLATORS["isobaricInhPa"] = functools.partial(
