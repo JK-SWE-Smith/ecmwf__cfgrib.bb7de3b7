@@ -108,7 +108,7 @@ class Message(abc.MutableField):
     @classmethod
     def from_sample_name(cls, sample_name, **kwargs):
         # type: (str, T.Any) -> Message
-        codes_id = eccodes.codes_new_from_samples(sample_name, eccodes.CODES_PRODUCT_GRIB)
+        codes_id = eccodes.codes_new_from_samples(eccodes.CODES_PRODUCT_GRIB, sample_name)
         return cls(codes_id=codes_id, **kwargs)
 
     @classmethod
