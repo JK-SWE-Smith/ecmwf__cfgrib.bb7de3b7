@@ -651,8 +651,6 @@ def build_dataset_attributes(index, filter_by_keys, encoding):
     # type: (abc.Index[T.Any, abc.Field], T.Dict[str, T.Any], T.Dict[str, T.Any]) -> T.Dict[str, T.Any]
     attributes = enforce_unique_attributes(index, GLOBAL_ATTRIBUTES_KEYS, filter_by_keys)
     attributes["Conventions"] = "CF-1.7"
-    if "GRIB_centreDescription" in attributes:
-        attributes["institution"] = attributes["GRIB_centreDescription"]
     attributes_namespace = {
         "cfgrib_version": __version__,
         "cfgrib_open_kwargs": json.dumps(encoding),
