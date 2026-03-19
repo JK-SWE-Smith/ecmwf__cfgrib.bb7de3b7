@@ -453,7 +453,6 @@ def build_geography_coordinates(
 
 
 def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=("time", "step")):
-    # type: (T.MutableMapping[str, T.Any], T.Sequence[str], T.Sequence[str]) -> T.List[str]
     coords_map = ENSEMBLE_KEYS[:]
     param_id = data_var_attrs.get("GRIB_paramId", "undef")
     data_var_attrs["long_name"] = "original GRIB paramId: %s" % param_id
@@ -467,8 +466,7 @@ def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=(
             data_var_attrs["units"] = data_var_attrs["GRIB_units"]
     if "time" in encode_cf:
         coords_map.extend(time_dims)
-    else:
-        coords_map.extend(DATA_TIME_KEYS)
+    coords_map.extend(DATA_TIME_KEYS)
     coords_map.extend(VERTICAL_KEYS)
     coords_map.extend(SPECTRA_KEYS)
     return coords_map
