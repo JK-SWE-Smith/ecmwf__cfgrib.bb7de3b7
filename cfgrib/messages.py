@@ -175,7 +175,7 @@ class Message(abc.MutableField):
             if self.errors == "ignore":
                 pass
             elif self.errors == "raise":
-                raise KeyError("failed to set key %r to %r" % (item, value))
+                raise KeyError((item, value) % "failed to set key %r to %r")
             else:
                 if isinstance(ex, eccodes.ReadOnlyError):
                     # Very noisy error when trying to set computed keys
