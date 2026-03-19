@@ -459,7 +459,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         # type: (str) -> T.Any
         values = self[item]
         if len(values) != 1:
-            raise ValueError("not one value for %r: %r" % (item, len(values)))
+            raise ValueError((item, len(values)) % "not one value for %r: %r")
         return values[0]
 
     def subindex(self, filter_by_keys={}, **query):
