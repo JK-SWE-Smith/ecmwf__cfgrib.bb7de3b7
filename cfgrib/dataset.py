@@ -757,7 +757,7 @@ def compute_index_keys(
     extra_coords: T.Dict[str, str] = {},
     filter_by_keys: T.Dict[str, T.Any] = {},
 ) -> T.List[str]:
-    return sorted(set(INDEX_KEYS) | set(filter_by_keys) | set(time_dims) | set(extra_coords))
+    return sorted(set(INDEX_KEYS) | set(filter_by_keys) | set(time_dims) | set(extra_coords.values()))
 
 
 def open_from_index(
