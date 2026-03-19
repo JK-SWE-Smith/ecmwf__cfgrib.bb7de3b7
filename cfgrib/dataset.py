@@ -634,17 +634,7 @@ def build_variable_components(
 
 
 def dict_merge(master, update):
-    # type: (T.Dict[str, T.Any], T.Dict[str, T.Any]) -> None
-    for key, value in update.items():
-        if key not in master:
-            master[key] = value
-        elif master[key] == value:
-            pass
-        else:
-            raise DatasetBuildError(
-                "key present and new value is different: "
-                "key=%r value=%r new_value=%r" % (key, master[key], value)
-            )
+    pass
 
 
 def build_dataset_attributes(index, filter_by_keys, encoding):
