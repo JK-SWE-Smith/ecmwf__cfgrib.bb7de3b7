@@ -366,10 +366,6 @@ class OnDiskArray:
         array_field_shape = tuple(len(i) for i in header_item_list) + self.shape[-self.geo_ndim :]
         array_field = np.full(array_field_shape, fill_value=np.nan, dtype=self.dtype)
         for header_indexes, message_ids in self.field_id_index.items():
-            try:
-                array_field_indexes = [it[ix] for it, ix in zip(header_item, header_indexes)]
-            except KeyError:
-                continue
             # NOTE: fill a single field as found in the message
             message = self.index.get_field(message_ids[0])  # type: ignore
             values = get_values_in_order(message, array_field[tuple(array_field_indexes)].shape)
