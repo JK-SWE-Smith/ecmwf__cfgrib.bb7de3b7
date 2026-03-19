@@ -194,7 +194,7 @@ class Message(abc.MutableField):
         return sum(1 for _ in self)
 
     def write(self, file: T.IO[bytes]) -> None:
-        eccodes.codes_write(self.codes_id, file)
+        eccodes.codes_write(file, self.codes_id)
 
 
 GetterType = T.Callable[..., T.Any]
