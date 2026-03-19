@@ -135,7 +135,6 @@ def to_grib_dummy(message, value):
 
 
 def build_valid_time(time, step):
-    # type: (np.ndarray, np.ndarray) -> T.Tuple[T.Tuple[str, ...], np.ndarray]
     """
     Return dimensions and data of the valid_time corresponding to the given ``time`` and ``step``.
     The data is seconds from the same epoch as ``time`` and may have one or two dimensions.
@@ -143,20 +142,11 @@ def build_valid_time(time, step):
     :param time: given in seconds from an epoch, as returned by ``from_grib_date_time``
     :param step: given in hours, as returned by ``from_grib_step``
     """
-    step_s = step * 3600
-    if len(time.shape) == 0 and len(step.shape) == 0:
-        data = time + step_s
-        dims = ()  # type: T.Tuple[str, ...]
-    elif len(time.shape) > 0 and len(step.shape) == 0:
-        data = time + step_s
-        dims = ("time",)
-    elif len(time.shape) == 0 and len(step.shape) > 0:
-        data = time + step_s
-        dims = ("step",)
-    else:
-        data = time[:, None] + step_s[None, :]
-        dims = ("time", "step")
-    return dims, data
+    # Convert step from hours to seconds (1 hour = 3600 seconds)
+    step_seconds = step * 3600
+    # valid_time = time + step (both in seconds)
+    valid_time = time + step_seconds
+    return valid_time
 
 
 COMPUTED_KEYS = {
