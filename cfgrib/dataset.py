@@ -757,7 +757,7 @@ def compute_index_keys(
     extra_coords: T.Dict[str, str] = {},
     filter_by_keys: T.Dict[str, T.Any] = {},
 ) -> T.List[str]:
-    return sorted(set(INDEX_KEYS) | set(filter_by_keys) | set(time_dims) | set(extra_coords))
+    return sorted(set(INDEX_KEYS) | set(filter_by_keys) | set(time_dims) | set(extra_coords.values()))
 
 
 def open_from_index(
@@ -796,20 +796,24 @@ def open_fieldset(
     return open_from_index(filtered_index, read_keys, time_dims, extra_coords, **kwargs)
 
 
-def open_fileindex(
-    stream: messages.FileStream,
-    indexpath: str = messages.DEFAULT_INDEXPATH,
-    index_keys: T.Sequence[str] = INDEX_KEYS + ["time", "step"],
-    ignore_keys: T.Sequence[str] = [],
-    filter_by_keys: T.Dict[str, T.Any] = {},
-    computed_keys: messages.ComputedKeysType = cfmessage.COMPUTED_KEYS,
-) -> messages.FileIndex:
-    index_keys = sorted(set(index_keys) | set(filter_by_keys))
+def open_fileindex(stream: messages.FileStream, indexpath: str=messages.DEFAULT_INDEXPATH, index_keys: T.Sequence[str]=INDEX_KEYS + ['time', 'step'], ignore_keys: T.Sequence[str]=[], filter_by_keys: T.Dict[str, T.Any]={}, computed_keys: messages.ComputedKeysType=cfmessage.COMPUTED_KEYS) -> messages.FileIndex:
+    """TODO: Implement this function"""
+    # Filter index keys by removing ignored keys
     index_keys = [key for key in index_keys if key not in ignore_keys]
-    index = messages.FileIndex.from_indexpath_or_filestream(
-        stream, index_keys, indexpath=indexpath, computed_keys=computed_keys
+    
+    # Create the index from the stream
+    index = messages.FileIndex.from_stream(
+        stream,
+        index_keys,
+        computed_keys,
+        indexpath
     )
-    return index.subindex(filter_by_keys)
+    
+    # Apply filter by keys if provided
+    if filter_by_keys:
+        index = index.subindex(filter_by_keys)
+    
+    return index
 
 
 def open_file(
