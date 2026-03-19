@@ -313,14 +313,7 @@ def expand_item(item, shape):
     # type: (T.Tuple[T.Any, ...], T.Sequence[int]) -> T.Tuple[T.List[int], ...]
     expanded_item = []
     for i, size in zip(item, shape):
-        if isinstance(i, (list, np.ndarray)):
-            expanded_item.append([int(e) for e in i])
-        elif isinstance(i, slice):
-            expanded_item.append(list(range(i.start or 0, i.stop or size, i.step or 1)))
-        elif isinstance(i, int):
-            expanded_item.append([i])
-        else:
-            raise TypeError("Unsupported index type %r" % type(i))
+        pass
     return tuple(expanded_item)
 
 
