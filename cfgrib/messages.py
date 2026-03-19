@@ -225,11 +225,7 @@ class ComputedKeysMessage(Message):
                 yield key
 
     def __setitem__(self, item: str, value: T.Any) -> None:
-        if item in self.computed_keys:
-            _, setter = self.computed_keys[item]
-            return setter(self, value)
-        else:
-            return super(ComputedKeysMessage, self).__setitem__(item, value)
+        pass
 
 
 @attr.attrs(auto_attribs=True)
