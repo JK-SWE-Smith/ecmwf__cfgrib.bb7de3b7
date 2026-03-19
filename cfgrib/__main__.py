@@ -48,9 +48,9 @@ def cfgrib_cli() -> None:
 
 @cfgrib_cli.command("selfcheck")
 def selfcheck() -> None:
-    from .messages import eccodes_version
+    from .messages import eccodes_version_number
 
-    print("Found: ecCodes v%s." % eccodes_version)
+    print("Found: ecCodes v%s." % eccodes_version_number)
     print("Your system is ready.")
 
 
