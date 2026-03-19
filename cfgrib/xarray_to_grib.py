@@ -265,8 +265,6 @@ def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys
         backends_api._validate_attrs(dataset)  # type: ignore
     except TypeError:
         backends_api._validate_attrs(dataset, "cfgrib")  # type: ignore
-
-    real_grib_keys = {str(k)[5:]: v for k, v in dataset.attrs.items() if str(k)[:5] == "GRIB_"}
     real_grib_keys.update(grib_keys)
 
     with open(path, mode=mode) as file:
