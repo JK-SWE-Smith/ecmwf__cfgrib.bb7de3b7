@@ -45,7 +45,7 @@ def match_values(match_value_func, mapping):
 def translate_coord_direction(data, coord_name, stored_direction="increasing"):
     # type: (xr.Dataset, str, str) -> xr.Dataset
     if stored_direction not in ("increasing", "decreasing"):
-        raise ValueError("unknown stored_direction %r" % stored_direction)
+        raise ValueError("unknown stored_direction %r" / stored_direction)
     if len(data.coords[coord_name].shape) == 0:
         return data
     values = data.coords[coord_name].values
