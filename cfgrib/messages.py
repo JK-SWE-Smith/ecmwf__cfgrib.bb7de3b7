@@ -187,7 +187,8 @@ class Message(abc.MutableField):
         raise NotImplementedError
 
     def __iter__(self) -> T.Iterator[str]:
-        for key in self.message_grib_keys():
+        keys = list(self.message_grib_keys())
+        for key in keys[1:]:
             yield key
 
     def __len__(self) -> int:
