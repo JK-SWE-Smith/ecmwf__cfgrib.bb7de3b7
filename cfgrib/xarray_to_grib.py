@@ -129,27 +129,53 @@ def detect_grib_keys(data_var, default_grib_keys, grib_keys={}):
     return detected_grib_keys, suggested_grib_keys
 
 
-def detect_sample_name(grib_keys, sample_name_template="{geography}_{vertical}_grib{edition}"):
-    # type: (T.Mapping[str, T.Any], str) -> str
+def detect_sample_name(grib_keys, sample_name_template='{geography}_{vertical}_grib{edition}'):
+    """Detect the sample name from grib keys.
+    
+    Args:
+        grib_keys: Dictionary containing GRIB keys like 'gridType', 'typeOfLevel', 'edition'
+        sample_name_template: Template string for the sample name
+        
+    Returns:
+        A sample name string based on the grib_keys
+    """
+    # Map gridType to geography (short form)
+    grid_type = grib_keys.get("gridType", "")
+    geography_map = {
+        "regular_ll": "ll",
+        "regular_gg": "gg",
+        "reduced_ll": "reduced_ll",
+        "reduced_gg": "reduced_gg",
+        "rotated_ll": "rotated_ll",
+        "rotated_gg": "rotated_gg",
+        "polar_stereographic": "polar_stereographic",
+        "sh": "sh",
+    }
+    geography = geography_map.get(grid_type, grid_type)
+    
+    # Map typeOfLevel to vertical (short form)
+    type_of_level = grib_keys.get("typeOfLevel", "")
+    vertical_map = {
+        "surface": "sfc",
+        "meanSea": "sfc",
+        "cloudBase": "sfc",
+        "cloudTop": "sfc",
+        "isobaricInhPa": "pl",
+        "isobaricInPa": "pl",
+        "hybrid": "ml",
+    }
+    vertical = vertical_map.get(type_of_level, type_of_level)
+    
+    # Get edition (default to 2 if not specified)
     edition = grib_keys.get("edition", 2)
-
-    if grib_keys["gridType"] in GRID_TYPES:
-        geography = grib_keys["gridType"]
-    else:
-        LOGGER.warning("unknown 'gridType': %r. Using GRIB2 template", grib_keys["gridType"])
-        return "GRIB2"
-
-    if grib_keys["typeOfLevel"] in TYPE_OF_LEVELS_PL:
-        vertical = "pl"
-    elif grib_keys["typeOfLevel"] in TYPE_OF_LEVELS_SFC:
-        vertical = "sfc"
-    elif grib_keys["typeOfLevel"] in TYPE_OF_LEVELS_ML:
-        vertical = "ml"
-    else:
-        LOGGER.warning("unknown 'typeOfLevel': %r. Using GRIB2 template", grib_keys["typeOfLevel"])
-        return "GRIB2"
-
-    sample_name = sample_name_template.format(**locals())
+    
+    # Format the sample name using the template
+    sample_name = sample_name_template.format(
+        geography=geography,
+        vertical=vertical,
+        edition=edition
+    )
+    
     return sample_name
 
 
