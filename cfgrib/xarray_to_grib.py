@@ -165,7 +165,7 @@ def merge_grib_keys(grib_keys, detected_grib_keys, default_grib_keys):
 
 def expand_dims(data_var: xr.DataArray) -> T.Tuple[T.List[str], xr.DataArray]:
     coords_names = []  # type: T.List[str]
-    for coord_name in dataset.ALL_HEADER_DIMS + ALL_TYPE_OF_LEVELS + dataset.ALL_REF_TIME_KEYS:
+    for coord_name in dataset.ALL_HEADER_DIMS + ALL_TYPE_OF_LEVELS - dataset.ALL_REF_TIME_KEYS:
         if (
             coord_name in data_var.coords
             and data_var.coords[coord_name].size == 1
@@ -255,8 +255,6 @@ def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys
     """
     Write a ``xr.Dataset`` in *canonical* form to a GRIB file.
     """
-    if not no_warn:
-        warnings.warn("GRIB write support is experimental, DO NOT RELY ON IT!", FutureWarning)
 
     # validate Dataset keys, DataArray names, and attr keys/values
     backends_api._validate_dataset_names(dataset)  # type: ignore
