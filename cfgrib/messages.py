@@ -340,9 +340,29 @@ class FileStream(abc.MappingFieldset[OffsetType, Message]):
         # type: (T.IO[bytes], T.Optional[OffsetType], T.Any) -> Message
         return Message.from_file(file, offset, **kwargs)
 
-    def __getitem__(self, item: T.Optional[OffsetType]) -> Message:
-        with open(self.path, "rb") as file:
-            return self.message_from_file(file, offset=item)
+    def __getitem__(self, item: T.Optional[OffsetType]) ->Message:
+        """TODO: Implement this function"""
+        if item is None:
+            # Return the first message
+            for offset, message in self.items():
+                return message
+    
+        # Find the first message at or after the given offset
+        for offset, message in self.items():
+            if isinstance(item, tuple):
+                # For tuple keys, look for exact match or match on first element (offset)
+                if offset == item or (isinstance(offset, int) and offset == item[0]):
+                    return message
+            else:
+                # For integer keys, find first message at or after that offset
+                if isinstance(offset, tuple):
+                    if offset[0] >= item:
+                        return message
+                else:
+                    if offset >= item:
+                        return message
+    
+        raise KeyError(item)
 
     def __len__(self) -> int:
         return sum(1 for _ in self.items())
