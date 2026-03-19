@@ -310,8 +310,6 @@ class Variable:
 
 
 def expand_item(item, shape):
-    # type: (T.Tuple[T.Any, ...], T.Sequence[int]) -> T.Tuple[T.List[int], ...]
-    expanded_item = []
     for i, size in zip(item, shape):
         if isinstance(i, (list, np.ndarray)):
             expanded_item.append([int(e) for e in i])
