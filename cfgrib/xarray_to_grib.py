@@ -214,15 +214,12 @@ def canonical_dataarray_to_grib(
     if "gridType" not in merged_grib_keys:
         raise ValueError("required grib_key 'gridType' not passed nor auto-detected")
 
-    template_message = make_template_message(merged_grib_keys, **kwargs)
-
     coords_names, data_var = expand_dims(data_var)
 
     header_coords_values = [list(data_var.coords[name].values) for name in coords_names]
 
     for items in itertools.product(*header_coords_values):
         select = {n: v for n, v in zip(coords_names, items)}
-        field_values = data_var.sel(**select).values.flat[:]
 
         # Missing values handling
         invalid_field_values = np.logical_not(np.isfinite(field_values))
@@ -230,8 +227,6 @@ def canonical_dataarray_to_grib(
         # There's no need to save a message full of missing values
         if invalid_field_values.all():
             continue
-
-        missing_value = merged_grib_keys.get("GRIB_missingValue", messages.MISSING_VAUE_INDICATOR)
         field_values[invalid_field_values] = missing_value
 
         message = cfmessage.CfMessage.from_message(template_message)
@@ -241,7 +236,7 @@ def canonical_dataarray_to_grib(
             message[coord_name] = coord_value
 
         if invalid_field_values.any():
-            message["bitmapPresent"] = 1
+            pass
         message["missingValue"] = missing_value
 
         # OPTIMIZE: convert to list because Message.message_set doesn't support np.ndarray
