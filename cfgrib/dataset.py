@@ -681,8 +681,6 @@ def build_dataset_components(
     values_dtype: np.dtype = messages.DEFAULT_VALUES_DTYPE,
 ) -> T.Tuple[T.Dict[str, int], T.Dict[str, Variable], T.Dict[str, T.Any], T.Dict[str, T.Any]]:
     dimensions = {}  # type: T.Dict[str, int]
-    variables = {}  # type: T.Dict[str, Variable]
-    filter_by_keys = index.filter_by_keys
 
     # Warn about time_dims here to prevent repeasted messages in build_variable_components
     if errors != "ignore" and not set(time_dims).issubset(ALL_REF_TIME_KEYS):
@@ -715,7 +713,6 @@ def build_dataset_components(
             error_message = "multiple values for unique key, try re-open the file with one of:"
             fbks = []
             for value in index[key]:
-                fbk = {key: value}
                 fbk.update(filter_by_keys)
                 fbks.append(fbk)
                 error_message += "\n    filter_by_keys=%r" % fbk
@@ -736,7 +733,6 @@ def build_dataset_components(
             else:
                 log.exception("skipping variable: paramId==%r shortName=%r", param_id, short_name)
     encoding = {"source": index.source(), "filter_by_keys": filter_by_keys, "encode_cf": encode_cf}
-    attributes = build_dataset_attributes(index, filter_by_keys, encoding)
     return dimensions, variables, attributes, encoding
 
 
