@@ -372,7 +372,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         index_keys: T.Sequence[str],
         computed_keys: ComputedKeysType = {},
     ) -> C:
-        if isinstance(fieldset, T.Mapping):
+        if isinstance(fieldset, abc.Mapping):
             iteritems = iter(fieldset.items())
         else:
             iteritems = enumerate(fieldset)
