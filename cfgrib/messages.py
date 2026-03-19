@@ -379,49 +379,12 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return cls.from_fieldset_and_iteritems(fieldset, iteritems, index_keys, computed_keys)
 
     @classmethod
-    def from_fieldset_and_iteritems(
-        cls: T.Type[C],
-        fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]],
-        iteritems: T.Iterable[T.Tuple[T.Any, abc.Field]],
-        index_keys: T.Sequence[str],
-        computed_keys: ComputedKeysType = {},
-    ) -> C:
-        field_ids_index = {}  # type: T.Dict[T.Tuple[T.Any, ...], T.List[T.Any]]
-        index_keys = list(index_keys)
-        header_values_cache = {}  # type: T.Dict[T.Tuple[T.Any, type], T.Any]
-        for field_id, raw_field in iteritems:
-            field = ComputedKeysAdapter(raw_field, computed_keys)
-            header_values = []
-            for key in index_keys:
-                try:
-                    try:
-                        value = field[key]
-                    except KeyError:
-                        # get default type if Field does not support type specifier
-                        if ":" not in key:
-                            raise
-                        else:
-                            value = field[key.partition(":")[0]]
-                    if value is None:
-                        value = "undef"
-                except Exception:
-                    value = "undef"
-                if isinstance(value, (np.ndarray, list)):
-                    value = tuple(value)
-                # NOTE: the following ensures that values of the same type that evaluate equal are
-                #   exactly the same object. The optimisation is especially useful for strings and
-                #   it also reduces the on-disk size of the index in a backward compatible way.
-                value = header_values_cache.setdefault((value, type(value)), value)
-                header_values.append(value)
-            field_ids_index.setdefault(tuple(header_values), []).append(field_id)
-        self = cls(
-            fieldset,
-            index_keys,
-            field_ids_index=list(field_ids_index.items()),
-            computed_keys=computed_keys,
-        )
-        # record the index protocol version in the instance so it is dumped with pickle
-        return self
+    def from_fieldset_and_iteritems(cls: T.Type[C], fieldset: T.Union[abc.
+        Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]], iteritems:
+        T.Iterable[T.Tuple[T.Any, abc.Field]], index_keys: T.Sequence[str],
+        computed_keys: ComputedKeysType={}) ->C:
+        """TODO: Implement this function"""
+        pass
 
     @classmethod
     def from_indexpath(cls, indexpath):
