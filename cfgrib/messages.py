@@ -414,12 +414,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                 value = header_values_cache.setdefault((value, type(value)), value)
                 header_values.append(value)
             field_ids_index.setdefault(tuple(header_values), []).append(field_id)
-        self = cls(
-            fieldset,
-            index_keys,
-            field_ids_index=list(field_ids_index.items()),
-            computed_keys=computed_keys,
-        )
         # record the index protocol version in the instance so it is dumped with pickle
         return self
 
