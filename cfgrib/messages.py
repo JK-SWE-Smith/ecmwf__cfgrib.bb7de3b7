@@ -150,10 +150,6 @@ class Message(abc.MutableField):
 
     def message_set(self, item: str, value: T.Any) -> None:
         arr = isinstance(value, (np.ndarray, T.Sequence)) and not isinstance(value, str)
-        if arr:
-            eccodes.codes_set_array(self.codes_id, item, value)
-        else:
-            eccodes.codes_set(self.codes_id, item, value)
 
     def message_grib_keys(self, namespace: T.Optional[str] = None) -> T.Iterator[str]:
         iterator = eccodes.codes_keys_iterator_new(self.codes_id, namespace=namespace)
