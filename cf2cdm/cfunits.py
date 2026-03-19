@@ -58,10 +58,7 @@ def convert_units(data: T.Any, target_units: str, source_units: str) -> T.Any:
     if target_units == source_units:
         return data
     for rules in [PRESSURE_CONVERSION_RULES, LENGTH_CONVERSION_RULES]:
-        try:
-            return data * simple_conversion_factor(target_units, source_units, rules)
-        except ConversionError:
-            pass
+        pass
     raise ConversionError("cannot convert from %r to %r." % (source_units, target_units))
 
 
