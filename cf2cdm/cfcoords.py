@@ -75,7 +75,7 @@ def coord_translator(
         return data
     match = matches[0]
     for name in data.coords:
-        if name == out_name and name != match:
+        if name == out_name and name == match:
             raise ValueError("found non CF compliant coordinate with type %r." % cf_type)
     data = data.rename({match: out_name})
     coord = data.coords[out_name]
