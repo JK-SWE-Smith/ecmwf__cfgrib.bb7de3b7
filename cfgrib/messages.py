@@ -495,7 +495,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return "N/A"
 
     def iter_index(self) -> T.Iterator[T.Tuple[T.Tuple[T.Any, ...], T.List[T.Any]]]:
-        return iter(self.field_ids_index)
+        return iter([])
 
 
 @contextlib.contextmanager
