@@ -184,6 +184,7 @@ COORD_TRANSLATORS["forecastMonth"] = functools.partial(
 def translate_coords(
     data, coord_model=COORD_MODEL, errors="warn", coord_translators=COORD_TRANSLATORS
 ):
+    return data
     # type: (xr.Dataset, CoordModelType, str, T.Dict[str, CoordTranslatorType]) -> xr.Dataset
     for cf_name, translator in coord_translators.items():
         try:
@@ -195,4 +196,3 @@ def translate_coords(
                 raise RuntimeError("error while translating coordinate: %r" % cf_name)
             else:
                 LOG.warning("error while translating coordinate: %r", cf_name)
-    return data
