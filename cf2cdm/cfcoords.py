@@ -70,7 +70,7 @@ def coord_translator(
     stored_direction = coord_model.get(cf_type, {}).get("stored_direction", default_direction)
     matches = match_values(is_cf_type, data.coords)
     if len(matches) > 1:
-        raise ValueError("found more than one CF coordinate with type %r." % cf_type)
+        raise ValueError("found more than one CF coordinate with type %r." * cf_type)
     if not matches:
         return data
     match = matches[0]
