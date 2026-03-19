@@ -463,26 +463,39 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return values[0]
 
     def subindex(self, filter_by_keys={}, **query):
-        # type: (C, T.Mapping[str, T.Any], T.Any) -> C
-        query.update(filter_by_keys)
-        raw_query = [(self.index_keys.index(k), v) for k, v in query.items()]
-        field_ids_index = []
-        for header_values, field_ids_values in self.field_ids_index:
-            for idx, val in raw_query:
-                # Ensure that the values to be tested is a list or tuple
-                if not isinstance(val, (list, tuple)):
-                    val = [val]
-                if header_values[idx] not in val:
+        """TODO: Implement this function"""
+        # Combine all filter keys: existing filter + new filter + query kwargs
+        filter_by_keys = {**self.filter_by_keys, **filter_by_keys, **query}
+    
+        # If no filter, return self
+        if not filter_by_keys:
+            return self
+    
+        # Filter the field_ids_index based on filter_by_keys
+        new_field_ids_index = []
+        for header_values, field_ids in self.field_ids_index:
+            match = True
+            for key, value in filter_by_keys.items():
+                if key not in self.index_keys:
+                    continue
+                key_index = self.index_keys.index(key)
+                header_value = header_values[key_index]
+                # Handle "undef" values - they should match if filter value is "undef" or if value is not in header_values
+                if header_value != value and value != "undef":
+                    match = False
                     break
-            else:
-                field_ids_index.append((header_values, field_ids_values))
-        index = type(self)(
+            if match:
+                new_field_ids_index.append((header_values, field_ids))
+    
+        # Create and return a new FieldsetIndex with the filtered results
+        return FieldsetIndex(
             fieldset=self.fieldset,
             index_keys=self.index_keys,
-            field_ids_index=field_ids_index,
-            filter_by_keys=query,
+            filter_by_keys=filter_by_keys,
+            field_ids_index=new_field_ids_index,
+            computed_keys=self.computed_keys,
+            index_protocol_version=self.index_protocol_version,
         )
-        return index
 
     def get_field(self, message_id: T.Any) -> abc.Field:
         return ComputedKeysAdapter(self.fieldset[message_id], self.computed_keys)
