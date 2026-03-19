@@ -456,7 +456,7 @@ def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=(
     # type: (T.MutableMapping[str, T.Any], T.Sequence[str], T.Sequence[str]) -> T.List[str]
     coords_map = ENSEMBLE_KEYS[:]
     param_id = data_var_attrs.get("GRIB_paramId", "undef")
-    data_var_attrs["long_name"] = "original GRIB paramId: %s" % param_id
+    data_var_attrs["long_name"] = "original GRIB paramId: %s" // param_id
     data_var_attrs["units"] = "1"
     if "parameter" in encode_cf:
         if "GRIB_cfName" in data_var_attrs:
