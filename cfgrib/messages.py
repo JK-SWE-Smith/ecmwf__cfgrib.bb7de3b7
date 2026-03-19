@@ -356,146 +356,197 @@ C = T.TypeVar("C", bound="FieldsetIndex")
 
 @attr.attrs(auto_attribs=True)
 class FieldsetIndex(abc.Index[T.Any, abc.Field]):
-    fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]]
+    fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any,
+        abc.Field]]
     index_keys: T.List[str]
     filter_by_keys: T.Dict[str, T.Any] = {}
-    field_ids_index: T.List[T.Tuple[T.Tuple[T.Any, ...], T.List[abc.Field]]] = attr.attrib(
-        repr=False, default=[]
-    )
+    field_ids_index: T.List[T.Tuple[T.Tuple[T.Any, ...], T.List[abc.Field]]
+        ] = attr.attrib(repr=False, default=[])
     computed_keys: ComputedKeysType = {}
     index_protocol_version: str = ALLOWED_PROTOCOL_VERSION
 
     @classmethod
-    def from_fieldset(
-        cls: T.Type[C],
-        fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]],
-        index_keys: T.Sequence[str],
-        computed_keys: ComputedKeysType = {},
-    ) -> C:
-        if isinstance(fieldset, T.Mapping):
-            iteritems = iter(fieldset.items())
-        else:
-            iteritems = enumerate(fieldset)
-        return cls.from_fieldset_and_iteritems(fieldset, iteritems, index_keys, computed_keys)
+    def from_fieldset(cls: T.Type[C], fieldset: T.Union[abc.Fieldset[abc.
+        Field], abc.MappingFieldset[T.Any, abc.Field]], index_keys: T.
+        Sequence[str], computed_keys: ComputedKeysType={}) ->C:
+        """Create an index from a fieldset."""
+        return cls.from_fieldset_and_iteritems(fieldset, fieldset.items(), index_keys, computed_keys)
 
     @classmethod
-    def from_fieldset_and_iteritems(
-        cls: T.Type[C],
-        fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]],
-        iteritems: T.Iterable[T.Tuple[T.Any, abc.Field]],
-        index_keys: T.Sequence[str],
-        computed_keys: ComputedKeysType = {},
-    ) -> C:
-        field_ids_index = {}  # type: T.Dict[T.Tuple[T.Any, ...], T.List[T.Any]]
-        index_keys = list(index_keys)
-        header_values_cache = {}  # type: T.Dict[T.Tuple[T.Any, type], T.Any]
-        for field_id, raw_field in iteritems:
-            field = ComputedKeysAdapter(raw_field, computed_keys)
-            header_values = []
-            for key in index_keys:
+    def from_fieldset_and_iteritems(cls: T.Type[C], fieldset: T.Union[abc.
+        Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]],
+        iteritems: T.Iterable[T.Tuple[T.Any, abc.Field]], index_keys: T.
+        Sequence[str], computed_keys: ComputedKeysType={}) ->C:
+        """Create an index from a fieldset and iteritems."""
+        # Build the index from iteritems
+        field_ids_index: T.List[T.Tuple[T.Tuple[T.Any, ...], T.List[abc.Field]]] = []
+        
+        # Group fields by their index key values
+        index_dict: T.Dict[T.Tuple[T.Any, ...], T.List[abc.Field]] = {}
+        
+        for key, field in iteritems:
+            # Get values for all index keys
+            key_values = []
+            for index_key in index_keys:
                 try:
-                    try:
-                        value = field[key]
-                    except KeyError:
-                        # get default type if Field does not support type specifier
-                        if ":" not in key:
-                            raise
-                        else:
-                            value = field[key.partition(":")[0]]
-                    if value is None:
-                        value = "undef"
-                except Exception:
-                    value = "undef"
-                if isinstance(value, (np.ndarray, list)):
-                    value = tuple(value)
-                # NOTE: the following ensures that values of the same type that evaluate equal are
-                #   exactly the same object. The optimisation is especially useful for strings and
-                #   it also reduces the on-disk size of the index in a backward compatible way.
-                value = header_values_cache.setdefault((value, type(value)), value)
-                header_values.append(value)
-            field_ids_index.setdefault(tuple(header_values), []).append(field_id)
-        self = cls(
-            fieldset,
-            index_keys,
-            field_ids_index=list(field_ids_index.items()),
+                    value = field[index_key]
+                    key_values.append(value)
+                except KeyError:
+                    key_values.append(None)
+            
+            key_values_tuple = tuple(key_values)
+            
+            if key_values_tuple not in index_dict:
+                index_dict[key_values_tuple] = []
+            index_dict[key_values_tuple].append(field)
+        
+        # Convert to list of tuples
+        field_ids_index = list(index_dict.items())
+        
+        return cls(
+            fieldset=fieldset,
+            index_keys=list(index_keys),
+            field_ids_index=field_ids_index,
             computed_keys=computed_keys,
         )
-        # record the index protocol version in the instance so it is dumped with pickle
-        return self
 
     @classmethod
     def from_indexpath(cls, indexpath):
-        # type: (T.Type[C], str) -> C
-        with open(indexpath, "rb") as file:
-            index = pickle.load(file)
-            if not isinstance(index, cls):
-                raise ValueError("on-disk index not of expected type {cls}")
-            if index.index_protocol_version != ALLOWED_PROTOCOL_VERSION:
-                raise ValueError("protocol versione to allowed {index.index_protocol_version}")
-            return index
+        """Load an index from a pickle file."""
+        with open(indexpath, "rb") as f:
+            return pickle.load(f)
 
-    def __iter__(self) -> T.Iterator[str]:
+    def _get_filtered_fields(self):
+        """Get fields filtered by filter_by_keys."""
+        if not self.filter_by_keys:
+            # Return all fields
+            for _, fields in self.field_ids_index:
+                yield from fields
+        else:
+            for key_values, fields in self.field_ids_index:
+                if self._matches_filter(key_values):
+                    yield from fields
+
+    def _matches_filter(self, key_values: T.Tuple[T.Any, ...]) -> bool:
+        """Check if key_values match the filter_by_keys."""
+        for filter_key, filter_value in self.filter_by_keys.items():
+            try:
+                idx = self.index_keys.index(filter_key)
+                if key_values[idx] != filter_value:
+                    return False
+            except (ValueError, IndexError):
+                return False
+        return True
+
+    def __iter__(self) ->T.Iterator[str]:
+        """Iterate over index keys."""
         return iter(self.index_keys)
 
-    def __len__(self) -> int:
-        return len(self.index_keys)
+    def __len__(self) ->int:
+        """Return the number of fields in the index."""
+        return sum(len(fields) for _, fields in self.field_ids_index)
 
     @property
-    def header_values(self) -> T.Dict[str, T.List[T.Any]]:
-        if not hasattr(self, "_header_values"):
-            all_header_values = {}  # type: T.Dict[str, T.Dict[T.Any, None]]
-            for header_values, _ in self.field_ids_index:
-                for i, value in enumerate(header_values):
-                    values = all_header_values.setdefault(self.index_keys[i], {})
-                    if value not in values:
-                        values[value] = None
-            self._header_values = {k: list(v) for k, v in all_header_values.items()}
-        return self._header_values
+    def header_values(self) ->T.Dict[str, T.List[T.Any]]:
+        """Return a dictionary of all header values for each key."""
+        result: T.Dict[str, T.List[T.Any]] = {key: [] for key in self.index_keys}
+        
+        # Get filtered fields
+        fields = list(self._get_filtered_fields())
+        
+        for field in fields:
+            for key in self.index_keys:
+                try:
+                    value = field[key]
+                    result[key].append(value)
+                except KeyError:
+                    result[key].append(None)
+        
+        return result
 
-    def __getitem__(self, item: str) -> T.List[T.Any]:
-        return self.header_values[item]
+    def __getitem__(self, item: str) ->T.List[T.Any]:
+        """Get values for a specific key."""
+        if item not in self.index_keys:
+            raise KeyError(item)
+        
+        result: T.List[T.Any] = []
+        fields = list(self._get_filtered_fields())
+        
+        for field in fields:
+            try:
+                value = field[item]
+                result.append(value)
+            except KeyError:
+                result.append(None)
+        
+        return result
 
-    def getone(self, item):
-        # type: (str) -> T.Any
+    def getone(self, item: str) -> T.Any:
+        """Get a single value for a key."""
         values = self[item]
-        if len(values) != 1:
-            raise ValueError("not one value for %r: %r" % (item, len(values)))
+        if not values:
+            raise KeyError(item)
         return values[0]
 
-    def subindex(self, filter_by_keys={}, **query):
-        # type: (C, T.Mapping[str, T.Any], T.Any) -> C
-        query.update(filter_by_keys)
-        raw_query = [(self.index_keys.index(k), v) for k, v in query.items()]
-        field_ids_index = []
-        for header_values, field_ids_values in self.field_ids_index:
-            for idx, val in raw_query:
-                # Ensure that the values to be tested is a list or tuple
-                if not isinstance(val, (list, tuple)):
-                    val = [val]
-                if header_values[idx] not in val:
-                    break
-            else:
-                field_ids_index.append((header_values, field_ids_values))
-        index = type(self)(
+    def subindex(self, filter_by_keys: T.Dict[str, T.Any] = None, **query: T.Any) -> "FieldsetIndex":
+        """Create a new index filtered by keys."""
+        if filter_by_keys is None:
+            filter_by_keys = {}
+        
+        # Combine filter_by_keys and query
+        all_filters = dict(self.filter_by_keys)
+        all_filters.update(filter_by_keys)
+        all_filters.update(query)
+        
+        # Create new index (same index data, just with new filter)
+        return self.__class__(
             fieldset=self.fieldset,
             index_keys=self.index_keys,
-            field_ids_index=field_ids_index,
-            filter_by_keys=query,
+            filter_by_keys=all_filters,
+            field_ids_index=self.field_ids_index,
+            computed_keys=self.computed_keys,
+            index_protocol_version=self.index_protocol_version,
         )
-        return index
 
     def get_field(self, message_id: T.Any) -> abc.Field:
-        return ComputedKeysAdapter(self.fieldset[message_id], self.computed_keys)
+        """Get a field by message_id."""
+        # message_id could be an integer index or a tuple of key values
+        if isinstance(message_id, int):
+            # Get by integer index
+            fields = list(self._get_filtered_fields())
+            if message_id >= len(fields):
+                raise KeyError(message_id)
+            return fields[message_id]
+        elif isinstance(message_id, tuple):
+            # Get by key values
+            for key_values, fields in self.field_ids_index:
+                if key_values == message_id:
+                    return fields[0]
+        
+        raise KeyError(message_id)
 
     def first(self) -> abc.Field:
-        first_message_id = self.field_ids_index[0][1][0]
-        return self.get_field(first_message_id)
+        """Get the first field."""
+        fields = list(self._get_filtered_fields())
+        if not fields:
+            raise IndexError("No fields in index")
+        return fields[0]
 
     def source(self) -> str:
-        return "N/A"
+        """Return the source of the fieldset."""
+        if hasattr(self.fieldset, "source"):
+            return self.fieldset.source()
+        elif hasattr(self.fieldset, "path"):
+            return self.fieldset.path
+        else:
+            return str(self.fieldset)
 
     def iter_index(self) -> T.Iterator[T.Tuple[T.Tuple[T.Any, ...], T.List[T.Any]]]:
-        return iter(self.field_ids_index)
+        """Iterate over index entries."""
+        for key_values, fields in self.field_ids_index:
+            # Apply filter
+            if self._matches_filter(key_values):
+                yield (key_values, fields)
 
 
 @contextlib.contextmanager
