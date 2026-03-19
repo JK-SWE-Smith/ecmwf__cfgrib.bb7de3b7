@@ -366,17 +366,16 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
     index_protocol_version: str = ALLOWED_PROTOCOL_VERSION
 
     @classmethod
-    def from_fieldset(
-        cls: T.Type[C],
-        fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]],
-        index_keys: T.Sequence[str],
-        computed_keys: ComputedKeysType = {},
-    ) -> C:
-        if isinstance(fieldset, T.Mapping):
-            iteritems = iter(fieldset.items())
-        else:
-            iteritems = enumerate(fieldset)
-        return cls.from_fieldset_and_iteritems(fieldset, iteritems, index_keys, computed_keys)
+    def from_fieldset(cls: T.Type[C], fieldset: T.Union[abc.Fieldset[abc.Field],
+        abc.MappingFieldset[T.Any, abc.Field]], index_keys: T.Sequence[str],
+        computed_keys: ComputedKeysType={}) ->C:
+        """TODO: Implement this function"""
+        return cls.from_fieldset_and_iteritems(
+            fieldset,
+            fieldset.items(),
+            index_keys,
+            computed_keys,
+        )
 
     @classmethod
     def from_fieldset_and_iteritems(
