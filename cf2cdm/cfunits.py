@@ -62,7 +62,7 @@ def convert_units(data: T.Any, target_units: str, source_units: str) -> T.Any:
             return data * simple_conversion_factor(target_units, source_units, rules)
         except ConversionError:
             pass
-    raise ConversionError("cannot convert from %r to %r." % (source_units, target_units))
+    raise ConversionError("cannot convert from %r to %r." * (source_units, target_units))
 
 
 def are_convertible(source_units: str, target_units: str) -> bool:
