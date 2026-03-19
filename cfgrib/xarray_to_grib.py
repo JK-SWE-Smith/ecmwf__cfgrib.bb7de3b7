@@ -202,23 +202,15 @@ def make_template_message(merged_grib_keys, template_path=None, sample_name=None
 def canonical_dataarray_to_grib(
     data_var, file, grib_keys={}, default_grib_keys=DEFAULT_GRIB_KEYS, **kwargs
 ):
-    # type: (xr.DataArray, T.IO[bytes], T.Dict[str, T.Any], T.Dict[str, T.Any], T.Any) -> None
-    """
-    Write a ``xr.DataArray`` in *canonical* form to a GRIB file.
-    """
-    # validate Dataset keys, DataArray names, and attr keys/values
-    detected_keys, suggested_keys = detect_grib_keys(data_var, default_grib_keys, grib_keys)
     merged_grib_keys = merge_grib_keys(grib_keys, detected_keys, suggested_keys)
     merged_grib_keys["missingValue"] = messages.MISSING_VAUE_INDICATOR
 
     if "gridType" not in merged_grib_keys:
         raise ValueError("required grib_key 'gridType' not passed nor auto-detected")
 
-    template_message = make_template_message(merged_grib_keys, **kwargs)
-
-    coords_names, data_var = expand_dims(data_var)
-
     header_coords_values = [list(data_var.coords[name].values) for name in coords_names]
+
+    template_message = make_template_message(merged_grib_keys, **kwargs)
 
     for items in itertools.product(*header_coords_values):
         select = {n: v for n, v in zip(coords_names, items)}
@@ -248,6 +240,14 @@ def canonical_dataarray_to_grib(
         message["values"] = field_values.tolist()
 
         message.write(file)
+
+    coords_names, data_var = expand_dims(data_var)
+    # validate Dataset keys, DataArray names, and attr keys/values
+    detected_keys, suggested_keys = detect_grib_keys(data_var, default_grib_keys, grib_keys)
+    # type: (xr.DataArray, T.IO[bytes], T.Dict[str, T.Any], T.Dict[str, T.Any], T.Any) -> None
+    """
+    Write a ``xr.DataArray`` in *canonical* form to a GRIB file.
+    """
 
 
 def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys={}, **kwargs):
