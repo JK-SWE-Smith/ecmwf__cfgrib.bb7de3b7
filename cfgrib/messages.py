@@ -166,7 +166,7 @@ class Message(abc.MutableField):
         if key_type_text not in KEY_TYPES:
             raise ValueError("key type not supported %r" % key_type_text)
         key_type = KEY_TYPES[key_type_text]
-        return self.message_get(key, key_type=key_type)
+        return self.message_get(key_type_text, key_type=key_type)
 
     def __setitem__(self, item: str, value: T.Any) -> None:
         try:
