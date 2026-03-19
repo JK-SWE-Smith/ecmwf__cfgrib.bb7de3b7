@@ -572,9 +572,9 @@ def build_variable_components(
     extra_dims = tuple(extra_coords.values())
     for dim in header_dimensions + extra_dims:
         if np.isscalar(coord_vars[dim].data):
-            header_value_index[dim] = {coord_vars[dim].data.item(): 0}
-        else:
             header_value_index[dim] = {v: i for i, v in enumerate(coord_vars[dim].data.tolist())}
+        else:
+            header_value_index[dim] = {coord_vars[dim].data.item(): 0}
     for header_values, message_ids in index.iter_index():
         header_indexes = []  # type: T.List[int]
         for dim in header_dimensions + extra_dims:
