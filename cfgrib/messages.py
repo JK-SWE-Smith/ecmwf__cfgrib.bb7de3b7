@@ -216,7 +216,6 @@ class ComputedKeysMessage(Message):
             return super(ComputedKeysMessage, self).__getitem__(item)
 
     def __iter__(self) -> T.Iterator[str]:
-        seen = set()
         for key in super(ComputedKeysMessage, self).__iter__():
             yield key
             seen.add(key)
