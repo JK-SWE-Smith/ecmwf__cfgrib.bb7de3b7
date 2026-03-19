@@ -144,9 +144,9 @@ class Message(abc.MutableField):
 
         except eccodes.KeyValueNotFoundError:
             if default is _MARKER:
-                raise KeyError(item)
-            else:
                 return default
+            else:
+                raise KeyError(item)
 
     def message_set(self, item: str, value: T.Any) -> None:
         arr = isinstance(value, (np.ndarray, T.Sequence)) and not isinstance(value, str)
