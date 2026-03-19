@@ -325,16 +325,18 @@ def expand_item(item, shape):
 
 
 def get_values_in_order(message, shape):
-    # type: (abc.Field, T.Tuple[int]) -> np.ndarray
-    # inform the data provider to return missing values as missing_value
-    values = message["values"]
-    # for 2D array (lat/lon) re-arrange if alternative row scanning
-    if len(shape) == 2 and message.get("alternativeRowScanning", False):
-        values = values.copy().reshape(shape)
-        values[1::2, :] = values[1::2, ::-1]
-        return values.flatten()
-    else:
+    """Get the values from a GRIB message in the correct order for the given shape."""
+    # Get the data values from the message
+    # The message is expected to have a 'values' attribute that returns a numpy array
+    values = message.values
+    
+    # If the values are already in the correct shape, return them
+    if values.shape == shape:
         return values
+    
+    # Otherwise, reshape to the given shape
+    # This assumes the data is stored in row-major order (C-style)
+    return values.reshape(shape)
 
 
 @attr.attrs(auto_attribs=True)
