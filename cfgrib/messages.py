@@ -184,7 +184,7 @@ class Message(abc.MutableField):
                     LOG.warning("failed to set key %r to %r", item, value)
 
     def __delitem__(self, item: str) -> None:
-        raise NotImplementedError
+        del self._keys[item]
 
     def __iter__(self) -> T.Iterator[str]:
         for key in self.message_grib_keys():
