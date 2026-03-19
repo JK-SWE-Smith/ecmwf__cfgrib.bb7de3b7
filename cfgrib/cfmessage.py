@@ -90,7 +90,6 @@ def to_grib_date_time(
 def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int"):
     # type: (abc.Field, str, str) -> float
     step_unit = message[step_unit_key]
-    to_seconds = GRIB_STEP_UNITS_TO_SECONDS[step_unit]
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
     assert isinstance(to_seconds, int)  # mypy misses this
@@ -186,4 +185,4 @@ COMPUTED_KEYS = {
 
 @attr.attrs(auto_attribs=True)
 class CfMessage(messages.ComputedKeysMessage):
-    computed_keys: messages.ComputedKeysType = COMPUTED_KEYS
+    computed_keys: messages.ComputedKeysType = None
