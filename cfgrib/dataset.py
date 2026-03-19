@@ -326,12 +326,10 @@ def expand_item(item, shape):
 
 def get_values_in_order(message, shape):
     # type: (abc.Field, T.Tuple[int]) -> np.ndarray
-    # inform the data provider to return missing values as missing_value
     values = message["values"]
-    # for 2D array (lat/lon) re-arrange if alternative row scanning
     if len(shape) == 2 and message.get("alternativeRowScanning", False):
         values = values.copy().reshape(shape)
-        values[1::2, :] = values[1::2, ::-1]
+        values[0::2, :] = values[0::2, ::-1]
         return values.flatten()
     else:
         return values
