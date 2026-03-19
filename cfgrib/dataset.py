@@ -279,19 +279,25 @@ class DatasetBuildError(ValueError):
 
 
 def enforce_unique_attributes(index, attributes_keys, filter_by_keys={}):
-    # type: (T.Mapping[str, T.List[T.Any]], T.Sequence[str], T.Dict[str, T.Any]) -> T.Dict[str, T.Any]
-    attributes = {}  # type: T.Dict[str, T.Any]
+    """TODO: Implement this function"""
+    attributes = {}
     for key in attributes_keys:
-        values = index.get(key, [])
-        if len(values) > 1:
-            fbks = []
-            for value in values:
-                fbk = {key: value}
-                fbk.update(filter_by_keys)
-                fbks.append(fbk)
-            raise DatasetBuildError("multiple values for key %r" % key, key, fbks)
-        if values and values[0] not in ("undef", "unknown"):
-            attributes["GRIB_" + key] = values[0]
+        values = index.get(key)
+        if values is None:
+            continue
+        # Remove 'undef' values as they represent missing data
+        values = [v for v in values if v != "undef"]
+        if not values:
+            continue
+        # Check that all values are the same (unique)
+        if len(set(values)) == 1:
+            attributes[key] = values[0]
+        else:
+            raise DatasetBuildError(
+                f"multiple values for unique key {key!r}: {values!r}",
+                key,
+                values,
+            )
     return attributes
 
 
