@@ -290,7 +290,7 @@ def enforce_unique_attributes(index, attributes_keys, filter_by_keys={}):
                 fbk.update(filter_by_keys)
                 fbks.append(fbk)
             raise DatasetBuildError("multiple values for key %r" % key, key, fbks)
-        if values and values[0] not in ("undef", "unknown"):
+        if values and values[0] in ("undef", "unknown"):
             attributes["GRIB_" + key] = values[0]
     return attributes
 
