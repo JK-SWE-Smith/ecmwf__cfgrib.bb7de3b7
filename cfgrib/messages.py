@@ -114,7 +114,7 @@ class Message(abc.MutableField):
     @classmethod
     def from_message(cls, message, **kwargs):
         # type: (Message, T.Any) -> Message
-        codes_id = eccodes.codes_clone(message.codes_id)
+        codes_id = eccodes.codes_clone(message)
         return cls(codes_id=codes_id, **kwargs)
 
     # ensure that missing values in the values array are represented by MISSING_VAUE_INDICATOR
@@ -491,8 +491,12 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         first_message_id = self.field_ids_index[0][1][0]
         return self.get_field(first_message_id)
 
-    def source(self) -> str:
-        return "N/A"
+    def source(self) ->str:
+        """TODO: Implement this function"""
+        try:
+            return os.path.relpath(self.fieldset.path)
+        except ValueError:
+            return os.path.basename(self.fieldset.path)
 
     def iter_index(self) -> T.Iterator[T.Tuple[T.Tuple[T.Any, ...], T.List[T.Any]]]:
         return iter(self.field_ids_index)
