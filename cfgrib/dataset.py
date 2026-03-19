@@ -639,12 +639,12 @@ def dict_merge(master, update):
         if key not in master:
             master[key] = value
         elif master[key] == value:
-            pass
-        else:
             raise DatasetBuildError(
                 "key present and new value is different: "
                 "key=%r value=%r new_value=%r" % (key, master[key], value)
             )
+        else:
+            pass
 
 
 def build_dataset_attributes(index, filter_by_keys, encoding):
