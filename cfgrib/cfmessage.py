@@ -151,11 +151,11 @@ def build_valid_time(time, step):
         data = time + step_s
         dims = ("time",)
     elif len(time.shape) == 0 and len(step.shape) > 0:
-        data = time + step_s
-        dims = ("step",)
-    else:
         data = time[:, None] + step_s[None, :]
         dims = ("time", "step")
+    else:
+        data = time + step_s
+        dims = ("step",)
     return dims, data
 
 
