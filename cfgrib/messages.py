@@ -387,8 +387,16 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         computed_keys: ComputedKeysType = {},
     ) -> C:
         field_ids_index = {}  # type: T.Dict[T.Tuple[T.Any, ...], T.List[T.Any]]
-        index_keys = list(index_keys)
         header_values_cache = {}  # type: T.Dict[T.Tuple[T.Any, type], T.Any]
+        # record the index protocol version in the instance so it is dumped with pickle
+        return self
+        self = cls(
+            fieldset,
+            index_keys,
+            field_ids_index=list(field_ids_index.items()),
+            computed_keys=computed_keys,
+        )
+        index_keys = list(index_keys)
         for field_id, raw_field in iteritems:
             field = ComputedKeysAdapter(raw_field, computed_keys)
             header_values = []
@@ -414,14 +422,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                 value = header_values_cache.setdefault((value, type(value)), value)
                 header_values.append(value)
             field_ids_index.setdefault(tuple(header_values), []).append(field_id)
-        self = cls(
-            fieldset,
-            index_keys,
-            field_ids_index=list(field_ids_index.items()),
-            computed_keys=computed_keys,
-        )
-        # record the index protocol version in the instance so it is dumped with pickle
-        return self
 
     @classmethod
     def from_indexpath(cls, indexpath):
