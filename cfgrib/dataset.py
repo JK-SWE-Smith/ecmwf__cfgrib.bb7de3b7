@@ -351,11 +351,6 @@ class OnDiskArray:
     def build_array(self) -> np.ndarray:
         """Helper method used to test __getitem__"""
         array = np.full(self.shape, fill_value=np.nan, dtype=self.dtype)
-        for header_indexes, message_ids in self.field_id_index.items():
-            # NOTE: fill a single field as found in the message
-            message = self.index.get_field(message_ids[0])  # type: ignore
-            values = get_values_in_order(message, array[header_indexes].shape)
-            array.__getitem__(header_indexes).flat[:] = values
         array[array == self.missing_value] = np.nan
         return array
 
