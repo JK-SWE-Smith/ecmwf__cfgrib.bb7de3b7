@@ -161,12 +161,9 @@ class Message(abc.MutableField):
             yield eccodes.codes_keys_iterator_get_name(iterator)
         eccodes.codes_keys_iterator_delete(iterator)
 
-    def __getitem__(self, item: str) -> T.Any:
-        key, _, key_type_text = item.partition(":")
-        if key_type_text not in KEY_TYPES:
-            raise ValueError("key type not supported %r" % key_type_text)
-        key_type = KEY_TYPES[key_type_text]
-        return self.message_get(key, key_type=key_type)
+    def __getitem__(self, item: str) ->T.Any:
+        """TODO: Implement this function"""
+        return self.message_get(item)
 
     def __setitem__(self, item: str, value: T.Any) -> None:
         try:
