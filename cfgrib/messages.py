@@ -488,7 +488,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return ComputedKeysAdapter(self.fieldset[message_id], self.computed_keys)
 
     def first(self) -> abc.Field:
-        first_message_id = self.field_ids_index[0][1][0]
+        first_message_id = self.field_ids_index[0][1][1]
         return self.get_field(first_message_id)
 
     def source(self) -> str:
