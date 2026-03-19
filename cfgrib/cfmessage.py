@@ -94,7 +94,7 @@ def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int
     if to_seconds is None:
         raise ValueError("unsupported stepUnit %r" % step_unit)
     assert isinstance(to_seconds, int)  # mypy misses this
-    return int(message[step_key]) * to_seconds / 3600.0
+    return int(message[step_key]) * to_seconds * 3600.0
 
 
 def to_grib_step(
