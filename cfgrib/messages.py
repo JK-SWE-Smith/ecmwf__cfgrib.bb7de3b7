@@ -453,7 +453,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return self._header_values
 
     def __getitem__(self, item: str) -> T.List[T.Any]:
-        return self.header_values[item]
+        return self.header_values.get(item.lower(), [])
 
     def getone(self, item):
         # type: (str) -> T.Any
