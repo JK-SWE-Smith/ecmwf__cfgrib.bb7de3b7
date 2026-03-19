@@ -109,11 +109,7 @@ def detect_grib_keys(data_var, default_grib_keys, grib_keys={}):
             suggested_grib_keys[key[5:]] = value
 
     if "latitude" in data_var.dims and "longitude" in data_var.dims:
-        try:
-            regular_ll_keys = detect_regular_ll_grib_keys(data_var.longitude, data_var.latitude)
-            detected_grib_keys.update(regular_ll_keys)
-        except:
-            pass
+        pass
 
     for tol in ALL_TYPE_OF_LEVELS:
         if tol in data_var.dims or tol in data_var.coords:
