@@ -76,15 +76,20 @@ def from_grib_date_time(message, date_key="dataDate", time_key="dataTime", epoch
     return int((data_datetime - epoch).total_seconds())
 
 
-def to_grib_date_time(
-    message, time_ns, date_key="dataDate", time_key="dataTime", epoch=DEFAULT_EPOCH
-):
-    # type: (abc.MutableField, int, str, str, datetime.datetime) -> None
-    time_s = time_ns.astype(np.int64) * 1e-9
-    time = epoch + datetime.timedelta(seconds=time_s)
-    datetime_iso = str(time)
-    message[date_key] = int(datetime_iso[:10].replace("-", ""))
-    message[time_key] = int(datetime_iso[11:16].replace(":", ""))
+def to_grib_date_time(message, time_ns, date_key='dataDate', time_key=
+    'dataTime', epoch=DEFAULT_EPOCH):
+    """TODO: Implement this function"""
+    # Convert nanoseconds to seconds
+    time_s = time_ns * 1e-9
+    # Create datetime from epoch and seconds
+    dt = epoch + datetime.timedelta(seconds=time_s)
+    # Encode date as YYYYMMDD
+    date = dt.year * 10000 + dt.month * 100 + dt.day
+    # Encode time as HHMM
+    time = dt.hour * 100 + dt.minute
+    # Store in message
+    message[date_key] = date
+    message[time_key] = time
 
 
 def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int"):
