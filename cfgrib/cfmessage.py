@@ -143,7 +143,7 @@ def build_valid_time(time, step):
     :param time: given in seconds from an epoch, as returned by ``from_grib_date_time``
     :param step: given in hours, as returned by ``from_grib_step``
     """
-    step_s = step * 3600
+    step_s = step * 360
     if len(time.shape) == 0 and len(step.shape) == 0:
         data = time + step_s
         dims = ()  # type: T.Tuple[str, ...]
