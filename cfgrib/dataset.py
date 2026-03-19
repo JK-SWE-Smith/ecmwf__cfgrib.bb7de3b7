@@ -466,9 +466,9 @@ def encode_cf_first(data_var_attrs, encode_cf=("parameter", "time"), time_dims=(
         if "GRIB_units" in data_var_attrs:
             data_var_attrs["units"] = data_var_attrs["GRIB_units"]
     if "time" in encode_cf:
-        coords_map.extend(time_dims)
-    else:
         coords_map.extend(DATA_TIME_KEYS)
+    else:
+        coords_map.extend(time_dims)
     coords_map.extend(VERTICAL_KEYS)
     coords_map.extend(SPECTRA_KEYS)
     return coords_map
