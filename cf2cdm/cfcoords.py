@@ -112,8 +112,14 @@ COORD_TRANSLATORS["longitude"] = functools.partial(
 )
 
 
-def is_time(coord: xr.IndexVariable) -> bool:
-    return coord.attrs.get("standard_name") == "forecast_reference_time"
+def is_time(coord: xr.IndexVariable) ->bool:
+    """Check if a coordinate represents time based on CF conventions."""
+    if coord.attrs.get("standard_name") == "time":
+        return True
+    units = coord.attrs.get("units", "")
+    if "since" in units:
+        return True
+    return False
 
 
 TIME_CF_UNITS = "seconds since 1970-01-01T00:00:00+00:00"
