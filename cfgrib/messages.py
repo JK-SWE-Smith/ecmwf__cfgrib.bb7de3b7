@@ -272,7 +272,6 @@ class FileStreamItems(T.ItemsView[OffsetType, Message]):
                 while True:
                     try:
                         yield self.filestream.message_from_file(file, errors=errors)
-                        valid_message_found = True
                     except EOFError:
                         if not valid_message_found:
                             raise EOFError("No valid message found: %r" % self.filestream.path)
