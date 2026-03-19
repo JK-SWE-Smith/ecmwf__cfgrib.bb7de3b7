@@ -785,15 +785,84 @@ def open_fieldset(
     log: logging.Logger = LOG,
     **kwargs: T.Any,
 ) -> Dataset:
-    """Builds a ``cfgrib.Dataset`` form a mapping of mappings."""
-    if indexpath is not None and indexpath is not messages.DEFAULT_INDEXPATH:
-        log.warning(f"indexpath value {indexpath} is ignored")
-
+    """Builds a ``cfgrib.Dataset`` from a mapping of mappings."""
+    # Handle MappingFieldset by iterating through it
+    if isinstance(fieldset, abc.MappingFieldset):
+        # For a mapping of fieldsets, process each one and merge the results
+        datasets = []
+        for key, sub_fieldset in fieldset.items():
+            # Combine the filter_by_keys with the current key from the mapping
+            sub_filter = {**filter_by_keys, **key} if key else filter_by_keys
+            ds = open_fieldset(
+                sub_fieldset,
+                indexpath=indexpath,
+                filter_by_keys=sub_filter,
+                read_keys=read_keys,
+                ignore_keys=ignore_keys,
+                time_dims=time_dims,
+                extra_coords=extra_coords,
+                computed_keys=computed_keys,
+                log=log,
+                **kwargs,
+            )
+            datasets.append(ds)
+        
+        # Merge the datasets
+        if not datasets:
+            raise ValueError("Empty MappingFieldset")
+        
+        # Start with the first dataset
+        combined_dimensions = dict(datasets[0].dimensions)
+        combined_variables = dict(datasets[0].variables)
+        combined_attributes = dict(datasets[0].attributes)
+        combined_encoding = dict(datasets[0].encoding)
+        
+        # Merge subsequent datasets
+        for ds in datasets[1:]:
+            # Merge dimensions
+            for dim, size in ds.dimensions.items():
+                if dim in combined_dimensions:
+                    if combined_dimensions[dim] != size:
+                        raise ValueError(
+                            f"Dimension {dim} has conflicting sizes: {combined_dimensions[dim]} vs {size}"
+                        )
+                else:
+                    combined_dimensions[dim] = size
+            
+            # Merge variables
+            for var, var_obj in ds.variables.items():
+                if var in combined_variables:
+                    if combined_variables[var] != var_obj:
+                        # If there's a conflict, keep the first one
+                        log.warning(f"Variable {var} has conflicting definitions, keeping the first one")
+                else:
+                    combined_variables[var] = var_obj
+            
+            # Merge attributes
+            combined_attributes.update(ds.attributes)
+            
+            # Merge encoding
+            combined_encoding.update(ds.encoding)
+        
+        return Dataset(combined_dimensions, combined_variables, combined_attributes, combined_encoding)
+    
+    # For a regular Fieldset, create an index and open it
+    # Compute index keys
     index_keys = compute_index_keys(time_dims, extra_coords, filter_by_keys)
+    index_keys = sorted(set(index_keys) | set(filter_by_keys))
     index_keys = [key for key in index_keys if key not in ignore_keys]
-    index = messages.FieldsetIndex.from_fieldset(fieldset, index_keys, computed_keys)
-    filtered_index = index.subindex(filter_by_keys)
-    return open_from_index(filtered_index, read_keys, time_dims, extra_coords, **kwargs)
+    
+    # Create an index from the fieldset
+    index = messages.FileIndex.from_fieldset(
+        fieldset, index_keys, indexpath=indexpath, computed_keys=computed_keys
+    )
+    
+    # Apply filter
+    if filter_by_keys:
+        index = index.subindex(filter_by_keys)
+    
+    # Open from index
+    return open_from_index(index, read_keys, time_dims, extra_coords, **kwargs)
 
 
 def open_fileindex(
