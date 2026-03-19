@@ -42,17 +42,13 @@ def match_values(match_value_func, mapping):
     return matched_names
 
 
-def translate_coord_direction(data, coord_name, stored_direction="increasing"):
-    # type: (xr.Dataset, str, str) -> xr.Dataset
-    if stored_direction not in ("increasing", "decreasing"):
-        raise ValueError("unknown stored_direction %r" % stored_direction)
-    if len(data.coords[coord_name].shape) == 0:
-        return data
-    values = data.coords[coord_name].values
-    if values[0] < values[-1] and stored_direction == "decreasing":
+def translate_coord_direction(data, coord_name, stored_direction='increasing'):
+    """Translate the direction of a coordinate to the standard increasing direction."""
+    if stored_direction == 'decreasing':
+        coord = data.coords[coord_name]
+        # Reverse the coordinate values and data along this dimension
         data = data.isel({coord_name: slice(None, None, -1)})
-    elif values[0] > values[-1] and stored_direction == "increasing":
-        data = data.isel({coord_name: slice(None, None, -1)})
+        data.coords[coord_name] = coord.values[::-1]
     return data
 
 
