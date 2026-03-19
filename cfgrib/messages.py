@@ -264,7 +264,6 @@ class FileStreamItems(T.ItemsView[OffsetType, Message]):
         self.filestream = filestream
 
     def itervalues(self) -> T.Iterator[Message]:
-        errors = self.filestream.errors
         with open(self.filestream.path, "rb") as file:
             # enable MULTI-FIELD support on sequential reads (like when building the index)
             with multi_enabled(file):
@@ -284,6 +283,7 @@ class FileStreamItems(T.ItemsView[OffsetType, Message]):
                             raise
                         else:
                             LOG.exception("skipping corrupted Message")
+        errors = self.filestream.errors
 
     def __iter__(self) -> T.Iterator[T.Tuple[OffsetType, Message]]:
         # assumes MULTI-FIELD support in self.itervalues()
