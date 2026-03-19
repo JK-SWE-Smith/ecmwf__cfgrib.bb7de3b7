@@ -456,11 +456,33 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return self.header_values[item]
 
     def getone(self, item):
-        # type: (str) -> T.Any
-        values = self[item]
-        if len(values) != 1:
-            raise ValueError("not one value for %r: %r" % (item, len(values)))
-        return values[0]
+        """TODO: Implement this function"""
+        if isinstance(item, str):
+            # If item is just a key (like "shortName"), return one of the values for that key
+            if item in self.index_keys:
+                values = self.header_values.get(item, [])
+                if values:
+                    return values[0]
+            # Otherwise, treat it as a key=value pair
+            query = {item: None}
+        else:
+            query = item
+    
+        # Find the first field matching the query
+        for header_values, field_ids in self.field_ids_index:
+            match = True
+            for key, val in query.items():
+                if key not in self.index_keys:
+                    match = False
+                    break
+                idx = self.index_keys.index(key)
+                if val is not None and header_values[idx] != val:
+                    match = False
+                    break
+            if match and field_ids:
+                return self.get_field(field_ids[0])
+    
+        raise KeyError(item)
 
     def subindex(self, filter_by_keys={}, **query):
         # type: (C, T.Mapping[str, T.Any], T.Any) -> C
