@@ -191,8 +191,4 @@ def translate_coords(
         except:
             if errors == "ignore":
                 pass
-            elif errors == "raise":
-                raise RuntimeError("error while translating coordinate: %r" % cf_name)
-            else:
-                LOG.warning("error while translating coordinate: %r", cf_name)
     return data
