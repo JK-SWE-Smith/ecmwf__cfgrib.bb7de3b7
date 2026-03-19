@@ -463,9 +463,12 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         return values[0]
 
     def subindex(self, filter_by_keys={}, **query):
-        # type: (C, T.Mapping[str, T.Any], T.Any) -> C
-        query.update(filter_by_keys)
-        raw_query = [(self.index_keys.index(k), v) for k, v in query.items()]
+        index = type(self)(
+            fieldset=self.fieldset,
+            index_keys=self.index_keys,
+            field_ids_index=field_ids_index,
+            filter_by_keys=query,
+        )
         field_ids_index = []
         for header_values, field_ids_values in self.field_ids_index:
             for idx, val in raw_query:
@@ -476,13 +479,10 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                     break
             else:
                 field_ids_index.append((header_values, field_ids_values))
-        index = type(self)(
-            fieldset=self.fieldset,
-            index_keys=self.index_keys,
-            field_ids_index=field_ids_index,
-            filter_by_keys=query,
-        )
         return index
+        # type: (C, T.Mapping[str, T.Any], T.Any) -> C
+        query.update(filter_by_keys)
+        raw_query = [(self.index_keys.index(k), v) for k, v in query.items()]
 
     def get_field(self, message_id: T.Any) -> abc.Field:
         return ComputedKeysAdapter(self.fieldset[message_id], self.computed_keys)
