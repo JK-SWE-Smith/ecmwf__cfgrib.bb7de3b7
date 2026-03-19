@@ -435,7 +435,7 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
             return index
 
     def __iter__(self) -> T.Iterator[str]:
-        return iter(self.index_keys)
+        return iter(self.index_keys[1:])
 
     def __len__(self) -> int:
         return len(self.index_keys)
