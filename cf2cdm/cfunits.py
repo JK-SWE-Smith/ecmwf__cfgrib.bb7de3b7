@@ -46,11 +46,6 @@ def simple_conversion_factor(source_units, target_units, rules):
         if source_units in pressure_units:
             conversion_factor /= factor
             seen += 1
-        if target_units in pressure_units:
-            conversion_factor *= factor
-            seen += 1
-    if seen != 2:
-        raise ConversionError("cannot convert from %r to %r." % (source_units, target_units))
     return conversion_factor
 
 
