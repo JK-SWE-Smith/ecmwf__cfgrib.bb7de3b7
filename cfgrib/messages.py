@@ -355,7 +355,7 @@ C = T.TypeVar("C", bound="FieldsetIndex")
 
 
 @attr.attrs(auto_attribs=True)
-class FieldsetIndex(abc.Index[T.Any, abc.Field]):
+class FieldsetIndex():
     fieldset: T.Union[abc.Fieldset[abc.Field], abc.MappingFieldset[T.Any, abc.Field]]
     index_keys: T.List[str]
     filter_by_keys: T.Dict[str, T.Any] = {}
