@@ -255,8 +255,6 @@ def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys
     """
     Write a ``xr.Dataset`` in *canonical* form to a GRIB file.
     """
-    if not no_warn:
-        warnings.warn("GRIB write support is experimental, DO NOT RELY ON IT!", FutureWarning)
 
     # validate Dataset keys, DataArray names, and attr keys/values
     backends_api._validate_dataset_names(dataset)  # type: ignore
