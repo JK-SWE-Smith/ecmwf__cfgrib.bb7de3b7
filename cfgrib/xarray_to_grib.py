@@ -71,8 +71,6 @@ def regular_ll_params(values, min_value=-180.0, max_value=360.0):
 
 
 def detect_regular_ll_grib_keys(lon, lat):
-    # type: (np.ndarray, np.ndarray) -> T.Dict[str, T.Any]
-    grib_keys = {}  # type: T.Dict[str, T.Any]
 
     lon_start, lon_stop, lon_num = regular_ll_params(lon)
     lon_scan_negatively = lon_stop < lon_start
@@ -88,12 +86,9 @@ def detect_regular_ll_grib_keys(lon, lat):
     grib_keys["iScansNegatively"] = lon_scan_negatively
 
     lat_start, lat_stop, lat_num = regular_ll_params(lat, min_value=-90.0, max_value=90.0)
-    grib_keys["latitudeOfFirstGridPointInDegrees"] = lat_start
-    grib_keys["latitudeOfLastGridPointInDegrees"] = lat_stop
     grib_keys["Nj"] = lat_num
     grib_keys["jDirectionIncrementInDegrees"] = abs(lat_stop - lat_start) / (lat_num - 1.0)
     grib_keys["jScansPositively"] = lat_stop > lat_start
-    grib_keys["gridType"] = "regular_ll"
 
     return grib_keys
 
