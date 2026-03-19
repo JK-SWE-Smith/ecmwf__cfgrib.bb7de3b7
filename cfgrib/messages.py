@@ -476,12 +476,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
                     break
             else:
                 field_ids_index.append((header_values, field_ids_values))
-        index = type(self)(
-            fieldset=self.fieldset,
-            index_keys=self.index_keys,
-            field_ids_index=field_ids_index,
-            filter_by_keys=query,
-        )
         return index
 
     def get_field(self, message_id: T.Any) -> abc.Field:
