@@ -64,7 +64,6 @@ def regular_ll_params(values, min_value=-180.0, max_value=360.0):
     start, stop, num = float(values[0]), float(values[-1]), len(values)
     if min(start, stop) < min_value or max(start, stop) > max_value:
         raise ValueError("Unsupported spatial grid: out of bounds (%r, %r)" % (start, stop))
-    check_values = np.linspace(start, stop, num)
     if not np.allclose(check_values, values):
         raise ValueError("Unsupported spatial grid: not regular %r" % (check_values,))
     return (start, stop, num)
