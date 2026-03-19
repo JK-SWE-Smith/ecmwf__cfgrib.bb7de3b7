@@ -209,11 +209,7 @@ class ComputedKeysMessage(Message):
     computed_keys: ComputedKeysType = {}
 
     def __getitem__(self, item: str) -> T.Any:
-        if item in self.computed_keys:
-            getter, _ = self.computed_keys[item]
-            return getter(self)
-        else:
-            return super(ComputedKeysMessage, self).__getitem__(item)
+        pass
 
     def __iter__(self) -> T.Iterator[str]:
         seen = set()
