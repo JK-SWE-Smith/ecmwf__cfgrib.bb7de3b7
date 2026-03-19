@@ -125,28 +125,19 @@ class Message(abc.MutableField):
         eccodes.codes_release(self.codes_id)
 
     def message_get(self, item, key_type=None, default=_MARKER):
-        # type: (str, T.Optional[type], T.Any) -> T.Any
         """Get value of a given key as its native or specified type."""
         try:
-            if eccodes.codes_get_size(self.codes_id, item) > 1:
-                values = eccodes.codes_get_array(self.codes_id, item, key_type)
-            else:
-                values = [eccodes.codes_get(self.codes_id, item, key_type)]
-
-            if values is None:
-                return "unsupported_key_type"
-
-            if len(values) == 1:
-                if isinstance(values, np.ndarray):
-                    values = values.tolist()
-                return values[0]
-            return values
-
-        except eccodes.KeyValueNotFoundError:
-            if default is _MARKER:
-                raise KeyError(item)
-            else:
+            return eccodes.codes_get(self.codes_id, item, key_type)
+        except eccodes.GribInternalError:
+            if default is not _MARKER:
                 return default
+            if self.errors == "ignore":
+                return None
+            elif self.errors == "raise":
+                raise KeyError("failed to get key %r" % item)
+            else:
+                LOG.warning("failed to get key %r", item)
+                return None
 
     def message_set(self, item: str, value: T.Any) -> None:
         arr = isinstance(value, (np.ndarray, T.Sequence)) and not isinstance(value, str)
