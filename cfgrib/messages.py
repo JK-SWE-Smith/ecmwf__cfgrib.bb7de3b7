@@ -444,11 +444,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
     def header_values(self) -> T.Dict[str, T.List[T.Any]]:
         if not hasattr(self, "_header_values"):
             all_header_values = {}  # type: T.Dict[str, T.Dict[T.Any, None]]
-            for header_values, _ in self.field_ids_index:
-                for i, value in enumerate(header_values):
-                    values = all_header_values.setdefault(self.index_keys[i], {})
-                    if value not in values:
-                        values[value] = None
             self._header_values = {k: list(v) for k, v in all_header_values.items()}
         return self._header_values
 
