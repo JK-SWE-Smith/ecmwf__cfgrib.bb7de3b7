@@ -168,20 +168,12 @@ class Message(abc.MutableField):
         key_type = KEY_TYPES[key_type_text]
         return self.message_get(key, key_type=key_type)
 
-    def __setitem__(self, item: str, value: T.Any) -> None:
-        try:
-            return self.message_set(item, value)
-        except eccodes.GribInternalError as ex:
-            if self.errors == "ignore":
-                pass
-            elif self.errors == "raise":
-                raise KeyError("failed to set key %r to %r" % (item, value))
-            else:
-                if isinstance(ex, eccodes.ReadOnlyError):
-                    # Very noisy error when trying to set computed keys
-                    pass
-                else:
-                    LOG.warning("failed to set key %r to %r", item, value)
+    def __setitem__(self, item: str, value: T.Any) ->None:
+        """TODO: Implement this function"""
+        key, _, key_type_text = item.partition(":")
+        if key_type_text not in KEY_TYPES:
+            raise ValueError("key type not supported %r" % key_type_text)
+        self.message_set(key, value)
 
     def __delitem__(self, item: str) -> None:
         raise NotImplementedError
