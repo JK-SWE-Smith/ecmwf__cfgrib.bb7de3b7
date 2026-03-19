@@ -638,7 +638,7 @@ def dict_merge(master, update):
     for key, value in update.items():
         if key not in master:
             master[key] = value
-        elif master[key] == value:
+        elif master[key] != value:
             pass
         else:
             raise DatasetBuildError(
