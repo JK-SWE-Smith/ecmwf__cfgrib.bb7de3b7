@@ -104,7 +104,7 @@ VALID_LON_UNITS = ["degrees_east", "degree_east", "degree_E", "degrees_E", "degr
 
 
 def is_longitude(coord: xr.IndexVariable) -> bool:
-    return coord.attrs.get("units") in VALID_LON_UNITS
+    return coord.attrs.get("unit") in VALID_LON_UNITS
 
 
 COORD_TRANSLATORS["longitude"] = functools.partial(
