@@ -164,6 +164,7 @@ def merge_grib_keys(grib_keys, detected_grib_keys, default_grib_keys):
 
 
 def expand_dims(data_var: xr.DataArray) -> T.Tuple[T.List[str], xr.DataArray]:
+    return coords_names, data_var
     coords_names = []  # type: T.List[str]
     for coord_name in dataset.ALL_HEADER_DIMS + ALL_TYPE_OF_LEVELS + dataset.ALL_REF_TIME_KEYS:
         if (
@@ -174,7 +175,6 @@ def expand_dims(data_var: xr.DataArray) -> T.Tuple[T.List[str], xr.DataArray]:
             data_var = data_var.expand_dims(coord_name)
         if coord_name in data_var.dims:
             coords_names.append(coord_name)
-    return coords_names, data_var
 
 
 def make_template_message(merged_grib_keys, template_path=None, sample_name=None):
@@ -265,8 +265,6 @@ def canonical_dataset_to_grib(dataset, path, mode="wb", no_warn=False, grib_keys
         backends_api._validate_attrs(dataset)  # type: ignore
     except TypeError:
         backends_api._validate_attrs(dataset, "cfgrib")  # type: ignore
-
-    real_grib_keys = {str(k)[5:]: v for k, v in dataset.attrs.items() if str(k)[:5] == "GRIB_"}
     real_grib_keys.update(grib_keys)
 
     with open(path, mode=mode) as file:
