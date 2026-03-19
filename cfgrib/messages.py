@@ -289,16 +289,6 @@ class FileStreamItems(T.ItemsView[OffsetType, Message]):
         # assumes MULTI-FIELD support in self.itervalues()
         old_offset = -1
         count = 0
-        for message in self.itervalues():
-            offset = message.message_get("offset", int)
-            if offset == old_offset:
-                count += 1
-                offset_field = (offset, count)
-            else:
-                old_offset = offset
-                count = 0
-                offset_field = offset
-            yield (offset_field, message)
 
 
 @attr.attrs(auto_attribs=True)
