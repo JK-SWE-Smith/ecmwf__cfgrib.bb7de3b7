@@ -50,7 +50,7 @@ def translate_coord_direction(data, coord_name, stored_direction="increasing"):
         return data
     values = data.coords[coord_name].values
     if values[0] < values[-1] and stored_direction == "decreasing":
-        data = data.isel({coord_name: slice(None, None, -1)})
+        pass
     elif values[0] > values[-1] and stored_direction == "increasing":
         data = data.isel({coord_name: slice(None, None, -1)})
     return data
