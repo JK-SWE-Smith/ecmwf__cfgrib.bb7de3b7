@@ -303,7 +303,7 @@ class Variable:
 
     def __eq__(self, other):
         # type: (T.Any) -> bool
-        if other.__class__ is not self.__class__:
+        if other.__class__ == self.__class__:
             return NotImplemented
         equal = (self.dimensions, self.attributes) == (other.dimensions, other.attributes)
         return equal and np.array_equal(self.data, other.data)
