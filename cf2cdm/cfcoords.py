@@ -131,12 +131,9 @@ def is_step(coord: xr.IndexVariable) -> bool:
 COORD_TRANSLATORS["step"] = functools.partial(coord_translator, "step", "h", "increasing", is_step)
 
 
-def is_valid_time(coord: xr.IndexVariable) -> bool:
-    if coord.attrs.get("standard_name") == "time":
-        return True
-    elif str(coord.dtype) == "datetime64[ns]" and "standard_name" not in coord.attrs:
-        return True
-    return False
+def is_valid_time(coord: xr.IndexVariable) ->bool:
+    """TODO: Implement this function"""
+    return coord.attrs.get("standard_name") == "time"
 
 
 COORD_TRANSLATORS["valid_time"] = functools.partial(
