@@ -392,27 +392,6 @@ class FieldsetIndex(abc.Index[T.Any, abc.Field]):
         for field_id, raw_field in iteritems:
             field = ComputedKeysAdapter(raw_field, computed_keys)
             header_values = []
-            for key in index_keys:
-                try:
-                    try:
-                        value = field[key]
-                    except KeyError:
-                        # get default type if Field does not support type specifier
-                        if ":" not in key:
-                            raise
-                        else:
-                            value = field[key.partition(":")[0]]
-                    if value is None:
-                        value = "undef"
-                except Exception:
-                    value = "undef"
-                if isinstance(value, (np.ndarray, list)):
-                    value = tuple(value)
-                # NOTE: the following ensures that values of the same type that evaluate equal are
-                #   exactly the same object. The optimisation is especially useful for strings and
-                #   it also reduces the on-disk size of the index in a backward compatible way.
-                value = header_values_cache.setdefault((value, type(value)), value)
-                header_values.append(value)
             field_ids_index.setdefault(tuple(header_values), []).append(field_id)
         self = cls(
             fieldset,
