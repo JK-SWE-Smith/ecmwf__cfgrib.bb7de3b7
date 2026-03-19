@@ -512,63 +512,45 @@ def compat_create_exclusive(path):
 
 
 @attr.attrs(auto_attribs=True)
+@attr.attrs(auto_attribs=True)
 class FileIndex(FieldsetIndex):
     fieldset: FileStream
     index_keys: T.List[str]
     filter_by_keys: T.Dict[str, T.Any] = {}
-    field_ids_index: T.List[T.Tuple[T.Tuple[T.Any, ...], T.List[T.Any]]] = attr.attrib(
-        repr=False, default=[]
-    )
+    field_ids_index: T.List[T.Tuple[T.Tuple[T.Any, ...], T.List[T.Any]]
+        ] = attr.attrib(repr=False, default=[])
     computed_keys: ComputedKeysType = {}
     index_protocol_version: str = ALLOWED_PROTOCOL_VERSION
 
     @classmethod
-    def from_indexpath_or_filestream(
-        cls, filestream, index_keys, indexpath=DEFAULT_INDEXPATH, computed_keys={}, log=LOG
-    ):
-        # type: (FileStream, T.Sequence[str], str, ComputedKeysType, logging.Logger) -> FileIndex
-
-        # Reading and writing the index can be explicitly suppressed by passing indexpath==''.
-        if not indexpath:
-            return cls.from_fieldset(filestream, index_keys, computed_keys)
-        repr_index_keys = repr(index_keys).encode("utf-8")
-        try:
-            hash = hashlib.md5(repr_index_keys, usedforsecurity=False).hexdigest()
-        except TypeError:
-            hash = hashlib.md5(repr_index_keys).hexdigest()
-        indexpath = indexpath.format(path=filestream.path, hash=hash, short_hash=hash[:5])
-        try:
-            with compat_create_exclusive(indexpath) as new_index_file:
-                self = cls.from_fieldset(filestream, index_keys, computed_keys)
-                pickle.dump(self, new_index_file)
-                return self
-        except FileExistsError:
-            pass
-        except Exception:
-            log.exception("Can't create file %r", indexpath)
-
-        try:
-            index_mtime = os.path.getmtime(indexpath)
-            filestream_mtime = os.path.getmtime(filestream.path)
-            if index_mtime >= filestream_mtime:
-                self = cls.from_indexpath(indexpath)
-                if (
-                    getattr(self, "index_keys", None) == index_keys
-                    and getattr(self, "fieldset", None) == filestream
-                    and getattr(self, "index_protocol_version", None) == ALLOWED_PROTOCOL_VERSION
-                ):
-                    return self
-                else:
-                    log.warning("Ignoring index file %r incompatible with GRIB file", indexpath)
-            else:
-                log.warning("Ignoring index file %r older than GRIB file", indexpath)
-        except Exception:
-            log.exception("Can't read index file %r", indexpath)
-
-        return cls.from_fieldset(filestream, index_keys, computed_keys)
+    def from_indexpath_or_filestream(cls, filestream, index_keys, indexpath
+        =DEFAULT_INDEXPATH, computed_keys={}, log=LOG):
+        # Format indexpath if it's a template
+        if isinstance(indexpath, str):
+            # Compute short hash of index_keys for the indexpath
+            keys_hash = hashlib.md5(str(index_keys).encode()).hexdigest()[:8]
+            indexpath = indexpath.format(path=filestream.path, short_hash=keys_hash)
+        
+        # Check if index file exists
+        if os.path.exists(indexpath):
+            log.debug("Loading index from %s", indexpath)
+            return cls.from_indexpath(indexpath)
+        
+        # Otherwise create new index from filestream
+        log.debug("Creating new index from filestream %s", filestream.path)
+        index = cls.from_fieldset(filestream, index_keys, computed_keys)
+        
+        # Ensure directory exists
+        index_dir = os.path.dirname(indexpath)
+        if index_dir and not os.path.exists(index_dir):
+            os.makedirs(index_dir)
+        
+        # Save the index
+        with open(indexpath, "wb") as f:
+            pickle.dump(index, f)
+        
+        return index
 
     def source(self) -> str:
-        try:
-            return os.path.relpath(self.fieldset.path)
-        except ValueError:
-            return os.path.basename(self.fieldset.path)
+        """Return the source path of the indexed file."""
+        return self.fieldset.path
