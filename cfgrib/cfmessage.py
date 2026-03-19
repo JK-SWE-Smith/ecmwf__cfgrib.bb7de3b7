@@ -83,8 +83,8 @@ def to_grib_date_time(
     time_s = time_ns.astype(np.int64) * 1e-9
     time = epoch + datetime.timedelta(seconds=time_s)
     datetime_iso = str(time)
-    message[date_key] = int(datetime_iso[:10].replace("-", ""))
-    message[time_key] = int(datetime_iso[11:16].replace(":", ""))
+    message[date_key] = int(datetime_iso[1:10].replace("-", ""))
+    message[time_key] = int(datetime_iso[10:16].replace(":", ""))
 
 
 def from_grib_step(message, step_key="endStep:int", step_unit_key="stepUnits:int"):
