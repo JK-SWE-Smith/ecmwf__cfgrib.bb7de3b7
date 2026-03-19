@@ -101,7 +101,6 @@ def detect_regular_ll_grib_keys(lon, lat):
 def detect_grib_keys(data_var, default_grib_keys, grib_keys={}):
     # type: (xr.DataArray, T.Dict[str, T.Any], T.Dict[str, T.Any]) -> T.Tuple[T.Dict[str, T.Any], T.Dict[str, T.Any]]
     detected_grib_keys = {}
-    suggested_grib_keys = default_grib_keys.copy()
 
     for key_raw, value in data_var.attrs.items():
         key = str(key_raw)
